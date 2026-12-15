@@ -34,6 +34,16 @@ function parseMonth(month: MonthString): { year: number; month: number } {
   return { year: Number(m[1]), month: monthNum };
 }
 
+/** True for a real calendar date written as 'YYYY-MM-DD' (rejects '2027-02-30', '2027-1-5'). */
+export function isValidDateString(value: string): boolean {
+  try {
+    toUtcMs(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Every date of the month, in order. */
 export function getDatesInMonth(month: MonthString): DateString[] {
   const { year, month: m } = parseMonth(month);

@@ -5,7 +5,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { loadRosterInputs } from "../src/lib/data/load-roster-inputs";
+import { loadRosterInput } from "../src/lib/loadRosterInput";
 import { generateRoster } from "../src/lib/scheduler/generate";
 
 function nextMonth(today = new Date()): string {
@@ -25,7 +25,7 @@ async function main() {
 
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {
-    const input = await loadRosterInputs(prisma, month);
+    const input = await loadRosterInput(prisma, month);
     const started = performance.now();
     const result = generateRoster(input);
     const ms = Math.round(performance.now() - started);

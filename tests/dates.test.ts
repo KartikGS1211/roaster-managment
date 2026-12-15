@@ -7,6 +7,7 @@ import {
   getWeeksInMonth,
   isDateInRange,
   isSunday,
+  isValidDateString,
 } from "@/lib/dates";
 
 describe("getDatesInMonth", () => {
@@ -133,6 +134,19 @@ describe("isDateInRange", () => {
 
   it("rejects a range whose start is after its end", () => {
     expect(() => isDateInRange("2027-01-10", "2027-01-12", "2027-01-10")).toThrow(/Invalid range/);
+  });
+});
+
+describe("isValidDateString", () => {
+  it("accepts real dates", () => {
+    expect(isValidDateString("2027-01-31")).toBe(true);
+    expect(isValidDateString("2028-02-29")).toBe(true);
+  });
+
+  it("rejects impossible or badly formatted dates", () => {
+    for (const bad of ["2027-02-29", "2027-04-31", "2027-1-5", "27-01-05", "2027-01-05T00:00:00Z", ""]) {
+      expect(isValidDateString(bad)).toBe(false);
+    }
   });
 });
 

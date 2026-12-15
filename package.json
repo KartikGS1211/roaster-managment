@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "postinstall": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
-    "try:generate": "tsx scripts/try-generate.ts"
+    "try:generate": "tsx scripts/try-generate.ts",
+    "try:api": "tsx scripts/try-api.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
