@@ -62,6 +62,11 @@ export function buildContext(input: ValidateRosterInput): ValidationContext {
     if (dates.includes(entry.date)) rosteredIds.add(entry.employeeId);
   }
 
+  // Sorted so names and processes appear in the same order in messages whatever the input order.
+  const assignments = [...input.assignments].sort(
+    (a, b) => a.employeeId.localeCompare(b.employeeId) || a.processId.localeCompare(b.processId),
+  );
+
   const approvedLeaves = groupBy(
     input.leaves.filter((l) => l.status === "APPROVED"),
     (l) => l.employeeId,
@@ -72,8 +77,8 @@ export function buildContext(input: ValidateRosterInput): ValidationContext {
     month: input.month,
     demand: input.demand,
     rosteredEmployees: input.employees.filter((e) => rosteredIds.has(e.id)),
-    assignmentsByProcess: groupBy(input.assignments, (a) => a.processId),
-    assignmentsByEmployee: groupBy(input.assignments, (a) => a.employeeId),
+    assignmentsByProcess: groupBy(assignments, (a) => a.processId),
+    assignmentsByEmployee: groupBy(assignments, (a) => a.employeeId),
     process: (id) => mustGet(processById, id, "process"),
     brand: (id) => mustGet(brandById, id, "brand"),
     employeeName: (id) => mustGet(employeeById, id, "employee").name,

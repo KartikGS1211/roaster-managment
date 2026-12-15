@@ -229,7 +229,8 @@ describe("one employee on two brands (Kavya)", () => {
       severity: "HARD",
       date: "2025-12-01",
       employeeIds: ["kavya"],
-      message: "Kavya Sharma is booked for 200% on Mon 1 Dec: Tulsi Leaf (CS) 100% and Mitti Pots (CS) 100%. The total should be 100% or less.",
+      // Processes listed in a fixed order (by process id), whatever the input order.
+      message: "Kavya Sharma is booked for 200% on Mon 1 Dec: Mitti Pots (CS) 100% and Tulsi Leaf (CS) 100%. The total should be 100% or less.",
     });
     expect(doubles[0].processId).toBeUndefined();
   });
