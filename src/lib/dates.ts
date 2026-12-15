@@ -75,6 +75,15 @@ export function isDateInRange(date: DateString, from: DateString, to: DateString
   return d >= f && d <= t;
 }
 
+const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Human-friendly date for messages, e.g. "Sun 14 Dec". */
+export function formatDisplayDate(date: DateString): string {
+  const d = new Date(toUtcMs(date));
+  return `${WEEKDAY_SHORT[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]}`;
+}
+
 /** Moves a date by n whole days (n may be negative). */
 export function addDays(date: DateString, n: number): DateString {
   if (!Number.isInteger(n)) throw new Error(`addDays expects a whole number of days, got ${n}`);

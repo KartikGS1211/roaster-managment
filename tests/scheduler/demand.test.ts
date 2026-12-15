@@ -135,6 +135,26 @@ describe("buildDemand: required staff precedence", () => {
     expect(d["2027-01-07"]).toBe(2);
   });
 
+  it("a date rule of 0 closes a day even when its weekday has a rule", () => {
+    // Saturdays need 2, but Saturday the 16th is closed.
+    const d = demandFor(proc("ALL_365", 1), { rules: [weekdayRule(6, 2), dateRule("2027-01-16", 0)] });
+    expect(d["2027-01-16"]).toBe(0);
+    expect(d["2027-01-09"]).toBe(2); // other Saturdays keep the weekday rule
+    expect(d["2027-01-23"]).toBe(2);
+  });
+
+  it("CUSTOM: a date rule overrides its weekday rule", () => {
+    // Mondays need 1; Monday the 11th needs 3; Monday the 18th is closed.
+    const d = demandFor(proc("CUSTOM", 5), {
+      rules: [weekdayRule(1, 1), dateRule("2027-01-11", 3), dateRule("2027-01-18", 0)],
+    });
+    expect(d["2027-01-04"]).toBe(1);
+    expect(d["2027-01-11"]).toBe(3);
+    expect(d["2027-01-18"]).toBe(0);
+    expect(d["2027-01-25"]).toBe(1);
+    expect(openDays(d)).toEqual(["2027-01-04", "2027-01-11", "2027-01-25"]); // minStaffDefault (5) never used
+  });
+
   it("rules do not open a day the calendar closes", () => {
     const d = demandFor(proc("OFF_SUN_AND_HOLIDAYS", 1), {
       rules: [weekdayRule(0, 2), dateRule("2027-01-26", 3)],

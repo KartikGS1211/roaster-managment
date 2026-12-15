@@ -1,3 +1,2 @@
-// Pure roster validation functions live here (no database calls, no side effects).
-// See AGENTS.md > Architecture rules.
-export {};
+// Pure roster validation (no database calls, no side effects). See AGENTS.md > Architecture rules.
+export { validateRoster, type ValidateRosterInput } from "./validate";

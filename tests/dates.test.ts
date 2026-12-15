@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  formatDisplayDate,
   getDatesInMonth,
   getWeekday,
   getWeeksInMonth,
@@ -132,6 +133,18 @@ describe("isDateInRange", () => {
 
   it("rejects a range whose start is after its end", () => {
     expect(() => isDateInRange("2027-01-10", "2027-01-12", "2027-01-10")).toThrow(/Invalid range/);
+  });
+});
+
+describe("formatDisplayDate", () => {
+  it('formats as "Ddd D Mmm"', () => {
+    expect(formatDisplayDate("2025-12-14")).toBe("Sun 14 Dec");
+    expect(formatDisplayDate("2025-12-06")).toBe("Sat 6 Dec");
+    expect(formatDisplayDate("2028-02-29")).toBe("Tue 29 Feb");
+  });
+
+  it("rejects invalid dates", () => {
+    expect(() => formatDisplayDate("2027-02-30")).toThrow();
   });
 });
 

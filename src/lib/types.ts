@@ -138,12 +138,14 @@ export type Suggestion = {
 };
 
 export type Issue = {
+  /** Stable id built from type + process + employee + date; identical input gives identical ids. */
+  id: string;
   severity: Severity;
   type: IssueType;
-  /** Null for person-level issues that are not tied to one process (e.g. NO_WEEKLY_OFF). */
-  processId: string | null;
-  brandId: string | null;
-  date: DateString;
+  /** Absent for person-level issues that are not tied to one process (e.g. NO_WEEKLY_OFF). */
+  processId?: string;
+  brandId?: string;
+  date?: DateString;
   employeeIds: string[];
   /** Plain-English explanation shown to the manager. */
   message: string;

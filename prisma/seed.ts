@@ -68,7 +68,27 @@ function employeeId(idByKey: Map<string, string>, key: string): string {
   return id;
 }
 
+/**
+ * Splits each employee's 100% evenly across their PRIMARY assignments (e.g. 34/33/33), so someone
+ * covering several processes is not DOUBLE_BOOKED. BACKUP assignments keep 100%.
+ */
+function allocationsFor(): (employeeKey: string) => number {
+  const total = new Map<string, number>();
+  for (const brand of BRANDS)
+    for (const p of brand.processes)
+      for (const s of p.staff) if ((s.role ?? "PRIMARY") === "PRIMARY") total.set(s.employee, (total.get(s.employee) ?? 0) + 1);
+
+  const handedOut = new Map<string, number>();
+  return (key) => {
+    const n = total.get(key) ?? 1;
+    const i = handedOut.get(key) ?? 0;
+    handedOut.set(key, i + 1);
+    return Math.floor(100 / n) + (i < 100 % n ? 1 : 0); // the first (100 % n) get one extra point
+  };
+}
+
 async function seedBrands(idByKey: Map<string, string>) {
+  const nextAllocation = allocationsFor();
   for (const brand of BRANDS) {
     await prisma.brand.create({
       data: {
@@ -80,10 +100,14 @@ async function seedBrands(idByKey: Map<string, string>) {
             minStaffDefault: p.minStaffDefault ?? 1,
             coverageRules: { create: p.weekdayRules ?? [] },
             assignments: {
-              create: p.staff.map((s) => ({
-                employeeId: employeeId(idByKey, s.employee),
-                role: s.role ?? "PRIMARY",
-              })),
+              create: p.staff.map((s) => {
+                const role = s.role ?? "PRIMARY";
+                return {
+                  employeeId: employeeId(idByKey, s.employee),
+                  role,
+                  allocationPercent: role === "PRIMARY" ? nextAllocation(s.employee) : 100,
+                };
+              }),
             },
           })),
         },
