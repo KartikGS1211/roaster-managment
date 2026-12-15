@@ -1,0 +1,189 @@
+// Smart Roster Management System — database schema.
+// All calendar dates use @db.Date (date only, no time of day). See AGENTS.md rule 6.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Enums ─────────────
+
+enum CalendarType {
+  ALL_365
+  ALL_EXCEPT_HOLIDAYS
+  OFF_SUN_AND_HOLIDAYS
+  CUSTOM
+}
+
+enum AssignmentRole {
+  PRIMARY
+  BACKUP
+}
+
+enum LeaveType {
+  PLANNED
+  COMP_OFF
+  SICK
+}
+
+enum LeaveStatus {
+  REQUESTED
+  APPROVED
+}
+
+enum RosterStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum EntryStatus {
+  WORKING
+  WEEKLY_OFF
+  HOLIDAY
+  LEAVE
+  COMP_OFF
+}
+
+// ───────────── People ─────────────
+
+model Pod {
+  id             String     @id @default(cuid())
+  name           String     @unique
+  leadEmployeeId String?
+  lead           Employee?  @relation("PodLead", fields: [leadEmployeeId], references: [id], onDelete: SetNull)
+  members        Employee[] @relation("PodMembers")
+}
+
+model Employee {
+  id                     String  @id @default(cuid())
+  name                   String
+  podId                  String
+  // A pod with members cannot be deleted; move or remove the members first.
+  pod                    Pod     @relation("PodMembers", fields: [podId], references: [id], onDelete: Restrict)
+  isPodLead              Boolean @default(false)
+  active                 Boolean @default(true)
+  maxConsecutiveWorkDays Int     @default(6)
+  weeklyOffsPerWeek      Int     @default(1)
+  /// Weekday numbers 0-6 (0 = Sunday), as in date-fns getDay().
+  preferredOffDays       Int[]   @default([])
+  preferenceStrength     Int     @default(1)
+
+  ledPods       Pod[]         @relation("PodLead")
+  assignments   Assignment[]
+  leaves        Leave[]
+  rosterEntries RosterEntry[]
+
+  @@index([podId])
+}
+
+// ───────────── Brands & processes ─────────────
+
+model Brand {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  active    Boolean   @default(true)
+  processes Process[]
+}
+
+model Process {
+  id              String       @id @default(cuid())
+  brandId         String
+  brand           Brand        @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  name            String
+  calendarType    CalendarType
+  minStaffDefault Int          @default(1)
+
+  coverageRules CoverageRule[]
+  assignments   Assignment[]
+
+  @@unique([brandId, name])
+}
+
+/// Overrides minStaffDefault for a weekday (dayOfWeek 0-6) or a specific date.
+/// Exactly one of dayOfWeek / date should be set; enforced by app-level validation.
+model CoverageRule {
+  id        String    @id @default(cuid())
+  processId String
+  process   Process   @relation(fields: [processId], references: [id], onDelete: Cascade)
+  dayOfWeek Int?
+  date      DateTime? @db.Date
+  minStaff  Int
+
+  @@index([processId])
+}
+
+model Assignment {
+  id                String         @id @default(cuid())
+  employeeId        String
+  employee          Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  processId         String
+  process           Process        @relation(fields: [processId], references: [id], onDelete: Cascade)
+  role              AssignmentRole @default(PRIMARY)
+  allocationPercent Int            @default(100)
+
+  @@unique([employeeId, processId])
+  @@index([processId])
+}
+
+// ───────────── Calendar ─────────────
+
+model Holiday {
+  id   String   @id @default(cuid())
+  date DateTime @unique @db.Date
+  name String
+}
+
+model Leave {
+  id         String      @id @default(cuid())
+  employeeId String
+  employee   Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  fromDate   DateTime    @db.Date
+  toDate     DateTime    @db.Date
+  type       LeaveType
+  status     LeaveStatus
+  note       String?
+
+  @@index([employeeId, fromDate])
+}
+
+// ───────────── Rosters ─────────────
+
+model Roster {
+  id        String        @id @default(cuid())
+  /// Format YYYY-MM.
+  month     String
+  version   Int
+  status    RosterStatus  @default(DRAFT)
+  createdAt DateTime      @default(now())
+  entries   RosterEntry[]
+
+  @@unique([month, version])
+}
+
+model RosterEntry {
+  id         String      @id @default(cuid())
+  rosterId   String
+  roster     Roster      @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  employeeId String
+  // Roster history is kept: deactivate employees instead of deleting them.
+  employee   Employee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  date       DateTime    @db.Date
+  status     EntryStatus
+  isManual   Boolean     @default(false)
+
+  @@unique([rosterId, employeeId, date])
+  @@index([rosterId, date])
+  @@index([employeeId, date])
+}
+
+// ───────────── Configuration ─────────────
+
+/// Global configurable rules (AGENTS.md rule 3: no hard-coded business rules).
+model Setting {
+  key   String @id
+  value Json
+}
