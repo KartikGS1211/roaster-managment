@@ -161,24 +161,43 @@ model Roster {
   status    RosterStatus  @default(DRAFT)
   createdAt DateTime      @default(now())
   entries   RosterEntry[]
+  edits     RosterEdit[]
 
   @@unique([month, version])
 }
 
 model RosterEntry {
-  id         String      @id @default(cuid())
+  id         String       @id @default(cuid())
   rosterId   String
-  roster     Roster      @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  roster     Roster       @relation(fields: [rosterId], references: [id], onDelete: Cascade)
   employeeId String
   // Roster history is kept: deactivate employees instead of deleting them.
-  employee   Employee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
-  date       DateTime    @db.Date
+  employee   Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  date       DateTime     @db.Date
   status     EntryStatus
-  isManual   Boolean     @default(false)
+  isManual   Boolean      @default(false)
+  edits      RosterEdit[]
 
   @@unique([rosterId, employeeId, date])
   @@index([rosterId, date])
   @@index([employeeId, date])
+}
+
+/// One manual cell edit, newest last. Keeps the state before the edit, so an edit can be undone
+/// exactly and every edited cell can be reset to what the generator produced.
+model RosterEdit {
+  id           String      @id @default(cuid())
+  rosterId     String
+  roster       Roster      @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  entryId      String
+  entry        RosterEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  fromStatus   EntryStatus
+  fromIsManual Boolean
+  toStatus     EntryStatus
+  createdAt    DateTime    @default(now())
+
+  @@index([rosterId, createdAt])
+  @@index([entryId, createdAt])
 }
 
 // ───────────── Configuration ─────────────

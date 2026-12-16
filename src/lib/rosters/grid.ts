@@ -43,9 +43,19 @@ export function buildRosterGrid(input: GridInput): RosterGrid {
   const cells: Record<string, GridCell> = {};
   for (const e of input.entries) cells[cellKey(e.employeeId, e.date)] = { status: e.status, isManual: e.isManual };
 
-  const holidayByDate = new Map(input.holidays.map((h) => [h.date, h.name]));
+  const dates = dateColumns(input.month, input.holidays, input.issues);
+  return { dates, pods: groupByPod(input), cells };
+}
+
+/** One column per day: weekday letter, Sunday/holiday flags and the issues dated that day. */
+export function dateColumns(
+  month: MonthString,
+  holidays: { date: DateString; name: string }[],
+  issues: Issue[],
+): GridDate[] {
+  const holidayByDate = new Map(holidays.map((h) => [h.date, h.name]));
   const issuesByDate = new Map<DateString, { all: number; hard: number }>();
-  for (const issue of input.issues) {
+  for (const issue of issues) {
     if (!issue.date) continue;
     const c = issuesByDate.get(issue.date) ?? { all: 0, hard: 0 };
     c.all += 1;
@@ -53,7 +63,7 @@ export function buildRosterGrid(input: GridInput): RosterGrid {
     issuesByDate.set(issue.date, c);
   }
 
-  const dates: GridDate[] = getDatesInMonth(input.month).map((date) => {
+  return getDatesInMonth(month).map((date) => {
     const weekday = getWeekday(date);
     const counts = issuesByDate.get(date);
     return {
@@ -66,8 +76,6 @@ export function buildRosterGrid(input: GridInput): RosterGrid {
       hardCount: counts?.hard ?? 0,
     };
   });
-
-  return { dates, pods: groupByPod(input), cells };
 }
 
 /** Only employees who appear in the roster; pods by name, lead first, then by name. */

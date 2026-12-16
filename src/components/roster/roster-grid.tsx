@@ -4,14 +4,23 @@
 // re-renders on hover; a single floating tooltip follows the mouse instead of one per cell.
 
 import { cn } from "cn";
-import { memo, useCallback, useMemo, useState, type MouseEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { formatDisplayDate } from "@/lib/dates";
 import { cellKey, type GridEmployee, type RosterGrid as Grid } from "@/lib/rosters/grid";
+import { StatusCell } from "./status-cell";
 import { STATUS_STYLES } from "./status-styles";
 
 type Hover = { employeeId: string; date: string; x: number; y: number; below: boolean };
 
-export function RosterGrid({ grid }: { grid: Grid }) {
+/** Cells (cellKey) and whole date columns to outline; a new token scrolls them into view again. */
+export type GridHighlight = { cells: ReadonlySet<string>; dates: ReadonlySet<string>; token: number };
+
+/** Called when an editable cell is clicked (or Enter / Space is pressed on it). */
+export type EditCellHandler = (cell: { employeeId: string; date: string }, element: HTMLElement) => void;
+
+type Props = { grid: Grid; highlight?: GridHighlight | null; onEditCell?: EditCellHandler };
+
+export function RosterGrid({ grid, highlight = null, onEditCell }: Props) {
   const [hover, setHover] = useState<Hover | null>(null);
 
   const onHover = useCallback((event: MouseEvent<HTMLDivElement>) => {
@@ -30,21 +39,58 @@ export function RosterGrid({ grid }: { grid: Grid }) {
 
   return (
     <>
-      <GridTable grid={grid} onHover={onHover} onLeave={onLeave} />
+      <GridTable grid={grid} highlight={highlight} onHover={onHover} onLeave={onLeave} onEditCell={onEditCell} />
       {hover && <CellTooltip grid={grid} hover={hover} />}
     </>
   );
 }
 
-type TableProps = { grid: Grid; onHover: (e: MouseEvent<HTMLDivElement>) => void; onLeave: () => void };
+type TableProps = {
+  grid: Grid;
+  highlight: GridHighlight | null;
+  onHover: (e: MouseEvent<HTMLDivElement>) => void;
+  onLeave: () => void;
+  onEditCell?: EditCellHandler;
+};
 
-const GridTable = memo(function GridTable({ grid, onHover, onLeave }: TableProps) {
+/** The cell element behind a click or key press, if any. */
+function cellOf(target: EventTarget): HTMLElement | null {
+  return (target as HTMLElement).closest<HTMLElement>("[data-emp]");
+}
+
+const GridTable = memo(function GridTable({ grid, highlight, onHover, onLeave, onEditCell }: TableProps) {
   const columns = grid.dates.length + 1;
+  const scroller = useRef<HTMLDivElement>(null);
+
+  // Bring the first highlighted cell (or column header) into view, inside the grid's own scroll area.
+  useEffect(() => {
+    if (!highlight) return;
+    const target = scroller.current?.querySelector<HTMLElement>("[data-hl]");
+    target?.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+  }, [highlight]);
+
   return (
     <div
+      ref={scroller}
       className="max-h-[calc(100vh-15rem)] overflow-auto rounded-lg border"
       onMouseOver={onHover}
       onMouseLeave={onLeave}
+      onClick={
+        onEditCell &&
+        ((e: MouseEvent) => {
+          const cell = cellOf(e.target);
+          if (cell) onEditCell({ employeeId: cell.dataset.emp!, date: cell.dataset.date! }, cell);
+        })
+      }
+      onKeyDown={
+        onEditCell &&
+        ((e: KeyboardEvent) => {
+          const cell = cellOf(e.target);
+          if (!cell || (e.key !== "Enter" && e.key !== " ")) return;
+          e.preventDefault();
+          onEditCell({ employeeId: cell.dataset.emp!, date: cell.dataset.date! }, cell);
+        })
+      }
     >
       <table className="border-separate border-spacing-0 text-xs">
         <thead>
@@ -56,10 +102,12 @@ const GridTable = memo(function GridTable({ grid, onHover, onLeave }: TableProps
               <th
                 key={d.date}
                 title={headerTitle(d)}
+                data-hl={highlight?.dates.has(d.date) || undefined}
                 className={cn(
                   "sticky top-0 z-20 w-[26px] min-w-[26px] border-b bg-background px-0 py-1 text-center font-normal",
                   d.isSunday && "bg-rose-50 text-rose-700",
                   d.holiday && "bg-sky-100 text-sky-800",
+                  highlight?.dates.has(d.date) && "bg-red-100 text-red-800 ring-2 ring-red-600 ring-inset",
                 )}
               >
                 <span className="relative block">
@@ -76,7 +124,15 @@ const GridTable = memo(function GridTable({ grid, onHover, onLeave }: TableProps
 
         <tbody>
           {grid.pods.map((pod) => (
-            <PodRows key={pod.id} name={pod.name} employees={pod.employees} grid={grid} columns={columns} />
+            <PodRows
+              key={pod.id}
+              name={pod.name}
+              employees={pod.employees}
+              grid={grid}
+              columns={columns}
+              highlight={highlight}
+              editable={!!onEditCell}
+            />
           ))}
         </tbody>
 
@@ -104,7 +160,16 @@ const GridTable = memo(function GridTable({ grid, onHover, onLeave }: TableProps
   );
 });
 
-function PodRows({ name, employees, grid, columns }: { name: string; employees: GridEmployee[]; grid: Grid; columns: number }) {
+type PodRowsProps = {
+  name: string;
+  employees: GridEmployee[];
+  grid: Grid;
+  columns: number;
+  highlight: GridHighlight | null;
+  editable: boolean;
+};
+
+function PodRows({ name, employees, grid, columns, highlight, editable }: PodRowsProps) {
   return (
     <>
       <tr>
@@ -128,22 +193,27 @@ function PodRows({ name, employees, grid, columns }: { name: string; employees: 
             </span>
           </th>
           {grid.dates.map((d) => {
-            const cell = grid.cells[cellKey(e.id, d.date)];
-            const style = cell ? STATUS_STYLES[cell.status] : null;
+            const key = cellKey(e.id, d.date);
+            const cell = grid.cells[key];
+            const label = cell ? STATUS_STYLES[cell.status].label : "No entry";
+            const marked = highlight?.cells.has(key) ?? false;
             return (
               <td key={d.date} className="p-px">
-                <div
+                <StatusCell
+                  status={cell?.status ?? null}
+                  isManual={cell?.isManual}
                   data-emp={e.id}
                   data-date={d.date}
-                  aria-label={`${e.name}, ${formatDisplayDate(d.date)}: ${style?.label ?? "No entry"}${cell?.isManual ? " (edited by hand)" : ""}`}
+                  data-hl={marked || undefined}
+                  role={editable ? "button" : undefined}
+                  tabIndex={editable ? 0 : undefined}
+                  aria-haspopup={editable ? "dialog" : undefined}
                   className={cn(
-                    "relative flex h-6 items-center justify-center rounded-sm text-[10px] font-semibold",
-                    style?.className ?? "text-muted-foreground",
+                    marked && "z-[1] ring-2 ring-red-600 ring-offset-1",
+                    editable && "cursor-pointer outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring",
                   )}
-                >
-                  {style?.code ?? "–"}
-                  {cell?.isManual && <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-violet-600" />}
-                </div>
+                  aria-label={`${e.name}, ${formatDisplayDate(d.date)}: ${label}${cell?.isManual ? " (edited by hand)" : ""}`}
+                />
               </td>
             );
           })}

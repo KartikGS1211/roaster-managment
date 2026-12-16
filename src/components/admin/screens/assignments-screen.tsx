@@ -9,7 +9,7 @@ import { CrudTable } from "../crud-table";
 import { FilterSelect } from "../filter-select";
 import type { Option } from "../form-field";
 import { ROLE_LABELS, toOptions } from "../labels";
-import { StaffingBadge } from "./staffing-badge";
+import { StaffingBadge } from "@/components/staffing-badge";
 
 type Props = { rows: AssignmentRow[]; employees: Option[]; brands: Option[]; processes: Option[] };
 

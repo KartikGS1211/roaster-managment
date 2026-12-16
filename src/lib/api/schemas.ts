@@ -24,4 +24,6 @@ export const entryEditBodySchema = z.strictObject({
 
 export const publishBodySchema = z.strictObject({ force: z.boolean().optional() });
 
+export const undoBodySchema = z.strictObject({ editId: z.string().min(1).optional() });
+
 export const listQuerySchema = z.object({ month: monthSchema.optional() });

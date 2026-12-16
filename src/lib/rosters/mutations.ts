@@ -1,35 +1,8 @@
-// Edit a roster cell and publish a roster.
+// Publish a roster. (Cell edits, undo and reset live in edits.ts.)
 
 import type { PrismaClient } from "@/generated/prisma/client";
-import { conflict, notFound } from "../errors";
-import { toDbDate } from "../loadRosterInput";
-import type { DateString, EntryStatus } from "../types";
+import { conflict } from "../errors";
 import { getRosterWithIssues } from "./queries";
-
-export type EntryEdit = { employeeId: string; date: DateString; status: EntryStatus };
-
-/** Manual edit of one cell: marks it isManual and returns the whole roster's fresh issues. */
-export async function updateRosterEntry(prisma: PrismaClient, rosterId: string, edit: EntryEdit) {
-  const roster = await prisma.roster.findUnique({ where: { id: rosterId } });
-  if (!roster) throw notFound(`Roster ${rosterId} not found`);
-  if (roster.status === "PUBLISHED") {
-    throw conflict(
-      "ROSTER_PUBLISHED",
-      `Roster ${roster.month} v${roster.version} is published and cannot be edited. Generate a new version instead.`,
-    );
-  }
-
-  const key = { rosterId_employeeId_date: { rosterId, employeeId: edit.employeeId, date: toDbDate(edit.date) } };
-  const existing = await prisma.rosterEntry.findUnique({ where: key });
-  if (!existing) {
-    throw notFound(`Roster ${roster.month} v${roster.version} has no entry for employee ${edit.employeeId} on ${edit.date}`);
-  }
-  await prisma.rosterEntry.update({ where: key, data: { status: edit.status, isManual: true } });
-
-  const { entries, issues, summary } = await getRosterWithIssues(prisma, rosterId);
-  const entry = entries.find((e) => e.employeeId === edit.employeeId && e.date === edit.date);
-  return { entry, issues, summary };
-}
 
 /**
  * Publishes a roster. Refuses (409) while HARD issues exist unless force is true, so an invalid

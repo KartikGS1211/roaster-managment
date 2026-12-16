@@ -1,0 +1,40 @@
+"use client";
+
+import { cn } from "cn";
+import Link from "next/link";
+import { useParams, usePathname } from "next/navigation";
+
+const TABS = [
+  { label: "Company", path: "" },
+  { label: "Pod", path: "/pod" },
+  { label: "Brand", path: "/brand" },
+  { label: "Process", path: "/process" },
+  { label: "Employee", path: "/employee" },
+];
+
+export function RosterTabs() {
+  const { id } = useParams<{ id: string }>();
+  const pathname = usePathname();
+  const base = `/roster/${id}`;
+  return (
+    <nav aria-label="Roster views" className="flex gap-1 border-b">
+      {TABS.map((t) => {
+        const href = base + t.path;
+        const active = pathname === href;
+        return (
+          <Link
+            key={t.label}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "-mb-px border-b-2 px-3 py-2 text-sm",
+              active ? "border-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

@@ -7,7 +7,7 @@ import { processSchema } from "@/lib/admin/schemas";
 import { CrudTable } from "../crud-table";
 import type { Option } from "../form-field";
 import { CALENDAR_TYPE_LABELS, toOptions } from "../labels";
-import { StaffingBadge } from "./staffing-badge";
+import { StaffingBadge } from "@/components/staffing-badge";
 
 export function ProcessesScreen({ rows, brands }: { rows: ProcessRow[]; brands: Option[] }) {
   return (
