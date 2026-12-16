@@ -24,6 +24,18 @@ export const entryEditBodySchema = z.strictObject({
 
 export const publishBodySchema = z.strictObject({ force: z.boolean().optional() });
 
+export const pruneDraftsBodySchema = z.strictObject({ ids: z.array(z.string().min(1).max(64)).min(1).max(500) });
+
 export const undoBodySchema = z.strictObject({ editId: z.string().min(1).optional() });
 
+export const assignBackupBodySchema = z.strictObject({
+  processId: z.string().min(1),
+  date: dateSchema,
+  employeeId: z.string().min(1),
+});
+
 export const listQuerySchema = z.object({ month: monthSchema.optional() });
+
+export const regenerateWeekBodySchema = z
+  .strictObject({ from: dateSchema, to: dateSchema })
+  .refine((r) => r.from <= r.to, { path: ["to"], message: "to must be on or after from" });

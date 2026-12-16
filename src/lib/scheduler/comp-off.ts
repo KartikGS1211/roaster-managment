@@ -20,7 +20,8 @@ export type CompOffSource = {
   employeeIds: readonly string[];
   dates: readonly DateString[];
   status(employeeId: string, dateIndex: number): EntryStatus | null;
-  processesOf(employeeId: string): string[];
+  /** The employee's processes; dateIndex lets one-day covers count only on their day. */
+  processesOf(employeeId: string, dateIndex: number): string[];
   required(processId: string, dateIndex: number): number;
 };
 
@@ -38,7 +39,7 @@ export function compOffCreditsFrom(
       if (!isHoliday && getWeekday(date) !== 0) return;
       if (source.status(employeeId, i) !== "WORKING") return;
 
-      const openProcesses = source.processesOf(employeeId).filter((pid) => source.required(pid, i) > 0);
+      const openProcesses = source.processesOf(employeeId, i).filter((pid) => source.required(pid, i) > 0);
       if (openProcesses.length === 0) return; // working, but for no process that was open
 
       credits.push({ employeeId, date, reason: isHoliday ? "HOLIDAY" : "SUNDAY", processIds: openProcesses });

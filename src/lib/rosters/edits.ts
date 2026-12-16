@@ -1,18 +1,21 @@
-// Manual cell edits: edit, undo the last edit, reset every edit. Each edit is logged in RosterEdit
+// Manual cell edits: edit, assign a backup, undo the last edit, reset every edit. Each edit is logged in RosterEdit
 // with the state before it, so undo restores it exactly (including whether it was already manual).
 // Every call returns the changed cells plus the whole roster's fresh issues.
 
 import type { PrismaClient } from "@/generated/prisma/client";
+import { formatDisplayDate } from "../dates";
 import { conflict, notFound } from "../errors";
 import { fromDbDate, toDbDate } from "../loadRosterInput";
 import type { DateString, EntryStatus } from "../types";
+import { processLabel } from "../validator/messages";
+import { COVERAGE_ISSUE_TYPES, suggestBackups } from "../validator/suggestions";
 import { getRosterWithIssues } from "./queries";
 
 export type EntryEdit = { employeeId: string; date: DateString; status: EntryStatus };
 
 export type LastEdit = { id: string; employeeId: string; date: DateString; fromStatus: EntryStatus; toStatus: EntryStatus };
 
-async function editableRoster(prisma: PrismaClient, rosterId: string) {
+export async function editableRoster(prisma: PrismaClient, rosterId: string) {
   const roster = await prisma.roster.findUnique({ where: { id: rosterId } });
   if (!roster) throw notFound(`Roster ${rosterId} not found`);
   if (roster.status === "PUBLISHED") {
@@ -37,7 +40,7 @@ export async function getLastEdit(prisma: PrismaClient, rosterId: string): Promi
 }
 
 /** Fresh issues and summary, the current state of the cells that changed, and the new last edit. */
-async function result(prisma: PrismaClient, rosterId: string, changed: { employeeId: string; date: DateString }[]) {
+export async function rosterState(prisma: PrismaClient, rosterId: string, changed: { employeeId: string; date: DateString }[]) {
   const [{ entries, issues, summary }, lastEdit] = await Promise.all([getRosterWithIssues(prisma, rosterId), getLastEdit(prisma, rosterId)]);
   const wanted = new Set(changed.map((c) => `${c.employeeId}|${c.date}`));
   return { changed: entries.filter((e) => wanted.has(`${e.employeeId}|${e.date}`)), issues, summary, lastEdit };
@@ -63,7 +66,7 @@ export async function updateRosterEntry(prisma: PrismaClient, rosterId: string, 
     editId = log.id;
   }
 
-  const res = await result(prisma, rosterId, [edit]);
+  const res = await rosterState(prisma, rosterId, [edit]);
   return { ...res, entry: res.changed[0], editId };
 }
 
@@ -83,7 +86,7 @@ export async function undoLastEdit(prisma: PrismaClient, rosterId: string, expec
     prisma.rosterEntry.update({ where: { id: last.entryId }, data: { status: last.fromStatus, isManual: last.fromIsManual } }),
     prisma.rosterEdit.delete({ where: { id: last.id } }),
   ]);
-  const res = await result(prisma, rosterId, [{ employeeId: entry.employeeId, date: fromDbDate(entry.date) }]);
+  const res = await rosterState(prisma, rosterId, [{ employeeId: entry.employeeId, date: fromDbDate(entry.date) }]);
   return { ...res, undone: { employeeId: entry.employeeId, date: fromDbDate(entry.date), status: last.fromStatus } };
 }
 
@@ -106,10 +109,78 @@ export async function resetManualEdits(prisma: PrismaClient, rosterId: string) {
   const entries = restored.slice(0, firstByEntry.size) as { employeeId: string; date: Date }[];
   const untraceable = await prisma.rosterEntry.count({ where: { rosterId, isManual: true } });
 
-  const res = await result(
+  const res = await rosterState(
     prisma,
     rosterId,
     entries.map((e) => ({ employeeId: e.employeeId, date: fromDbDate(e.date) })),
   );
   return { ...res, resetCount: entries.length, untraceable };
+}
+
+export type BackupAssignment = { processId: string; date: DateString; employeeId: string };
+
+/**
+ * "Assign backup": re-checks that the employee is still a valid backup for the coverage gap,
+ * then sets their day to WORKING (manual) and, unless they are already assigned to the process,
+ * adds a one-day TemporaryCover so they count toward it. Both hang off one RosterEdit, so Undo,
+ * Cancel and Reset remove them together.
+ */
+export async function assignBackup(prisma: PrismaClient, rosterId: string, a: BackupAssignment) {
+  await editableRoster(prisma, rosterId);
+  const { entries, issues, input, covers } = await getRosterWithIssues(prisma, rosterId);
+  const process = input.processes.find((p) => p.id === a.processId);
+  if (!process) throw notFound(`Process ${a.processId} is not part of this roster's month`);
+  const label = processLabel(input.brands.find((b) => b.id === process.brandId)?.name ?? "?", process.name);
+  const day = formatDisplayDate(a.date);
+
+  const issue = issues.find((i) => COVERAGE_ISSUE_TYPES.includes(i.type) && i.processId === a.processId && i.date === a.date);
+  if (!issue) throw conflict("NO_GAP", `${label} is already covered on ${day}. Nothing to assign.`);
+
+  const { candidates } = suggestBackups({
+    issue,
+    entries,
+    employees: input.employees,
+    assignments: input.assignments,
+    demand: input.demand,
+    settings: input.settings,
+    processes: input.processes,
+    brands: input.brands,
+    leaves: input.leaves,
+    holidays: input.holidays,
+    temporaryCovers: covers,
+  });
+  const candidate = candidates.find((c) => c.employeeId === a.employeeId);
+  if (!candidate) {
+    const name = input.employees.find((e) => e.id === a.employeeId)?.name ?? "This employee";
+    throw conflict("NOT_AVAILABLE", `${name} can no longer cover ${label} on ${day}. The suggestions have been refreshed: pick someone else.`);
+  }
+
+  const key = { rosterId_employeeId_date: { rosterId, employeeId: a.employeeId, date: toDbDate(a.date) } };
+  const existing = await prisma.rosterEntry.findUnique({ where: key });
+  if (!existing) throw notFound(`No roster entry for ${candidate.name} on ${day}`);
+  const needsCover = !input.assignments.some((x) => x.employeeId === a.employeeId && x.processId === a.processId);
+
+  const [, log] = await prisma.$transaction([
+    prisma.rosterEntry.update({ where: { id: existing.id }, data: { status: "WORKING", isManual: true } }),
+    prisma.rosterEdit.create({
+      data: {
+        rosterId,
+        entryId: existing.id,
+        fromStatus: existing.status,
+        fromIsManual: existing.isManual,
+        toStatus: "WORKING",
+        ...(needsCover && {
+          cover: { create: { rosterId, employeeId: a.employeeId, processId: a.processId, date: toDbDate(a.date) } },
+        }),
+      },
+    }),
+  ]);
+
+  const res = await rosterState(prisma, rosterId, [a]);
+  return {
+    ...res,
+    editId: log.id,
+    assigned: { employeeId: a.employeeId, name: candidate.name, processLabel: label, date: a.date, temporaryCover: needsCover },
+    compOffNote: candidate.reasons.find((r) => r.startsWith("Earns a comp-off")) ?? null,
+  };
 }

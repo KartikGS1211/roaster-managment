@@ -69,7 +69,7 @@ export function ProcessDays({ rosterId, coverage, dates, issuesByDate }: Props) 
                   </span>
                 </TableCell>
                 <TableCell className="whitespace-normal">
-                  <Names rosterId={rosterId} people={c.working.map((w) => ({ ...w, note: w.role === "BACKUP" ? "backup" : null }))} />
+                  <Names rosterId={rosterId} people={c.working.map((w) => ({ ...w, note: w.role === "COVER" ? "covering today" : w.role === "BACKUP" ? "backup" : null }))} />
                 </TableCell>
                 <TableCell className="whitespace-normal">
                   <Names rosterId={rosterId} people={c.off.map((o) => ({ ...o, note: o.reason }))} />

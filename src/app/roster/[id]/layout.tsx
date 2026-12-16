@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DeleteDraftButton } from "@/components/roster/delete-draft-dialogs";
 import { RosterTabs } from "@/components/roster/roster-tabs";
 import { IssueCount, RosterStatusBadge } from "@/components/roster/roster-status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -47,6 +48,11 @@ async function RosterHeader({ params }: { params: Promise<{ id: string }> }) {
         <IssueCount count={counts.hard} severity="HARD" />
         <IssueCount count={counts.soft} severity="SOFT" />
       </span>
+      {roster.status === "DRAFT" && (
+        <span className="ml-auto">
+          <DeleteDraftButton rosterId={roster.id} label={`${formatMonth(roster.month)} v${roster.version}`} redirectTo="/" />
+        </span>
+      )}
     </header>
   );
 }

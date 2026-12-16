@@ -91,6 +91,12 @@ export type Leave = {
 // ── Roster ──
 
 /** One employee's status on one day. */
+/**
+ * A one-day cover: the employee counts toward this process on this date only, as if assigned.
+ * Created when a backup is assigned to a coverage gap; it belongs to one saved roster.
+ */
+export type TemporaryCover = { employeeId: string; processId: string; date: DateString };
+
 export type RosterEntry = {
   employeeId: string;
   date: DateString;
@@ -135,6 +141,9 @@ export type Suggestion = {
   employeeId?: string;
   processId?: string;
   date?: DateString;
+  /** ASSIGN_BACKUP only: ranking score (higher is better) and the plain-English reasons. */
+  score?: number;
+  reasons?: string[];
 };
 
 export type Issue = {

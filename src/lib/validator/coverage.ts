@@ -7,7 +7,7 @@ import { isAre, joinNames, makeIssue, people, processLabel } from "./messages";
 
 /**
  * An employee counts toward a process on a date only if they are WORKING, assigned to that
- * process, and the process is open that day (required > 0).
+ * process (or covering it that day), and the process is open that day (required > 0).
  *
  * Gap types: LEAVE_VS_COVERAGE when an assigned employee is on approved leave that day,
  * otherwise NO_COVERAGE (nobody working) or UNDER_STAFFED (some, but too few).
@@ -25,7 +25,8 @@ export function checkCoverage(ctx: ValidationContext): Issue[] {
       const required = ctx.required(processId, date);
       if (required <= 0) continue;
 
-      const working = assigned.filter((id) => ctx.status(id, date) === "WORKING");
+      const covering = ctx.coversOn(processId, date).filter((id) => !assigned.includes(id));
+      const working = [...assigned, ...covering].filter((id) => ctx.status(id, date) === "WORKING");
       if (working.length >= required) continue;
 
       const onLeave = assigned.filter((id) => ctx.isOnApprovedLeave(id, date));

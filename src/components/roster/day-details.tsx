@@ -28,7 +28,7 @@ export function DayDetails({ rosterId, date, holiday, rows }: { rosterId: string
                 {day.state === "CLOSED" ? "Closed today" : `${day.working.length} working · ${day.required} required`}
               </span>
             </div>
-            <PeopleList title="Working" empty="Nobody" rosterId={rosterId} people={day.working.map((w) => ({ ...w, status: "WORKING" as const, reason: w.role === "BACKUP" ? "Backup" : "Primary" }))} />
+            <PeopleList title="Working" empty="Nobody" rosterId={rosterId} people={day.working.map((w) => ({ ...w, status: "WORKING" as const, reason: w.role === "COVER" ? "Covering today (assigned backup)" : w.role === "BACKUP" ? "Backup" : "Primary" }))} />
             <PeopleList title="Off" empty="Nobody" rosterId={rosterId} people={day.off} />
           </div>
         ))}

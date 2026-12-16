@@ -14,6 +14,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { formatDisplayDate } from "@/lib/dates";
 import { filterIssues, ISSUE_EXPLANATIONS, ISSUE_TYPE_LABELS, summaryLine, type IssueFilters } from "@/lib/rosters/issues-view";
 import { ISSUE_TYPES, type Issue, type IssueType } from "@/lib/types";
+import { BackupSuggestions } from "./backup-suggestions";
 
 type Option = { value: string; label: string };
 
@@ -29,9 +30,16 @@ export type IssuesPanelData = {
   processLabels: Record<string, string>;
 };
 
-type Props = { data: IssuesPanelData; open: boolean; onOpenChange: (open: boolean) => void; onShow: (issue: Issue) => void };
+/** What a card can do: point at the grid, and (when the roster is editable) assign a backup. */
+export type IssueActions = {
+  onShow: (issue: Issue) => void;
+  onAssign?: (issue: Issue, employeeId: string) => void;
+  busy: boolean;
+};
 
-export function IssuesPanel({ data, open, onOpenChange, onShow }: Props) {
+type Props = { data: IssuesPanelData; open: boolean; onOpenChange: (open: boolean) => void; actions: IssueActions };
+
+export function IssuesPanel({ data, open, onOpenChange, actions }: Props) {
   const [filters, setFilters] = useState<IssueFilters>({});
   const set = (patch: Partial<IssueFilters>) => setFilters((f) => ({ ...f, ...patch }));
 
@@ -108,8 +116,8 @@ export function IssuesPanel({ data, open, onOpenChange, onShow }: Props) {
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-4">
-          <Section title="HARD" hint="Client coverage and work-rule limits. Fix these before publishing." issues={hard} data={data} onShow={onShow} />
-          <Section title="SOFT" hint="Employee preferences. Fine to publish, but worth a look." issues={soft} data={data} onShow={onShow} />
+          <Section title="HARD" hint="Client coverage and work-rule limits. Fix these before publishing." issues={hard} data={data} actions={actions} />
+          <Section title="SOFT" hint="Employee preferences. Fine to publish, but worth a look." issues={soft} data={data} actions={actions} />
           {shown.length === 0 && <p className="text-sm text-muted-foreground">No issues match these filters.</p>}
         </div>
       </SheetContent>
@@ -117,7 +125,9 @@ export function IssuesPanel({ data, open, onOpenChange, onShow }: Props) {
   );
 }
 
-function Section({ title, hint, issues, data, onShow }: { title: "HARD" | "SOFT"; hint: string; issues: Issue[]; data: IssuesPanelData; onShow: (i: Issue) => void }) {
+type SectionProps = { title: "HARD" | "SOFT"; hint: string; issues: Issue[]; data: IssuesPanelData; actions: IssueActions };
+
+function Section({ title, hint, issues, data, actions }: SectionProps) {
   if (issues.length === 0) return null;
   return (
     <section className="space-y-2">
@@ -127,14 +137,14 @@ function Section({ title, hint, issues, data, onShow }: { title: "HARD" | "SOFT"
       <p className="text-xs text-muted-foreground">{hint}</p>
       <ul className="space-y-2">
         {issues.map((issue) => (
-          <IssueCard key={issue.id} issue={issue} data={data} onShow={onShow} />
+          <IssueCard key={issue.id} issue={issue} data={data} actions={actions} />
         ))}
       </ul>
     </section>
   );
 }
 
-function IssueCard({ issue, data, onShow }: { issue: Issue; data: IssuesPanelData; onShow: (i: Issue) => void }) {
+function IssueCard({ issue, data, actions }: { issue: Issue; data: IssuesPanelData; actions: IssueActions }) {
   const people = issue.employeeIds.map((id) => data.names[id] ?? "Unknown");
   return (
     <li className="space-y-1.5 rounded-lg border p-3">
@@ -152,10 +162,11 @@ function IssueCard({ issue, data, onShow }: { issue: Issue; data: IssuesPanelDat
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         {issue.processId && data.processLabels[issue.processId] && <span className="text-muted-foreground">{data.processLabels[issue.processId]}</span>}
         {people.length > 0 && <span>Affected: {people.join(", ")}</span>}
-        <Button variant="outline" size="xs" className="ml-auto" onClick={() => onShow(issue)} disabled={!issue.date}>
+        <Button variant="outline" size="xs" className="ml-auto" onClick={() => actions.onShow(issue)} disabled={!issue.date}>
           <LocateFixed /> Show in grid
         </Button>
       </div>
+      <BackupSuggestions issue={issue} names={data.names} onAssign={actions.onAssign} busy={actions.busy} />
     </li>
   );
 }

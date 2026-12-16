@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { RosterList } from "@/components/roster/roster-list";
 import { prisma } from "@/lib/db";
+import { listPrunableDrafts } from "@/lib/rosters/delete";
 import { listRostersWithIssueCounts } from "@/lib/rosters/queries";
 
 export default function RostersPage() {
@@ -27,5 +28,6 @@ export default function RostersPage() {
 
 async function Rosters() {
   await connection();
-  return <RosterList rosters={await listRostersWithIssueCounts(prisma)} />;
+  const [rosters, prunable] = await Promise.all([listRostersWithIssueCounts(prisma), listPrunableDrafts(prisma)]);
+  return <RosterList rosters={rosters} prunable={prunable} />;
 }

@@ -2,9 +2,10 @@
 
 import type { PrismaClient } from "@/generated/prisma/client";
 import { notFound, runPure } from "../errors";
-import { loadRosterInput, toPlainEntries } from "../loadRosterInput";
+import { fromDbDate, loadRosterInput, toPlainEntries } from "../loadRosterInput";
 import type { GenerateRosterInput } from "../scheduler/generate";
-import type { MonthString, RosterEntry } from "../types";
+import type { MonthString, RosterEntry, TemporaryCover } from "../types";
+import { withBackupSuggestions } from "../validator/suggestions";
 import { summarizeRoster } from "../validator/summary";
 import { validateRoster } from "../validator/validate";
 
@@ -28,9 +29,13 @@ export async function listRostersWithIssueCounts(prisma: PrismaClient, limit = 2
 
   return Promise.all(
     rosters.map(async (roster) => {
-      const [input, entries] = await Promise.all([inputs.get(roster.month)!, loadEntries(prisma, roster.id)]);
+      const [input, entries, covers] = await Promise.all([
+        inputs.get(roster.month)!,
+        loadEntries(prisma, roster.id),
+        loadCovers(prisma, roster.id),
+      ]);
       try {
-        const issues = validateEntries(input, entries);
+        const issues = validateEntries(input, entries, covers);
         const hard = issues.filter((i) => i.severity === "HARD").length;
         return { ...roster, hard, soft: issues.length - hard, error: null };
       } catch (error) {
@@ -42,14 +47,46 @@ export async function listRostersWithIssueCounts(prisma: PrismaClient, limit = 2
 }
 export type RosterListItem = Awaited<ReturnType<typeof listRostersWithIssueCounts>>[number];
 
-/** A roster with its entries and FRESH issues (master data may have changed since it was saved). */
+/**
+ * A roster with its entries and FRESH issues (master data may have changed since it was saved).
+ * Each coverage issue carries its top backup suggestions.
+ */
 export async function getRosterWithIssues(prisma: PrismaClient, rosterId: string) {
   const roster = await prisma.roster.findUnique({ where: { id: rosterId } });
   if (!roster) throw notFound(`Roster ${rosterId} not found`);
 
-  const [entries, input] = await Promise.all([loadEntries(prisma, rosterId), loadRosterInput(prisma, roster.month)]);
-  const issues = validateEntries(input, entries);
-  return { roster, entries, issues, summary: summarizeRoster(entries, issues), input };
+  const [entries, input, covers, pods] = await Promise.all([
+    loadEntries(prisma, rosterId),
+    loadRosterInput(prisma, roster.month),
+    loadCovers(prisma, rosterId),
+    prisma.pod.findMany({ select: { id: true, name: true } }),
+  ]);
+  const issues = runPure(() =>
+    withBackupSuggestions(validateEntries(input, entries, covers), {
+      entries,
+      employees: input.employees,
+      assignments: input.assignments,
+      demand: input.demand,
+      settings: input.settings,
+      processes: input.processes,
+      brands: input.brands,
+      pods,
+      leaves: input.leaves,
+      holidays: input.holidays,
+      temporaryCovers: covers,
+    }),
+  );
+  return { roster, entries, issues, summary: summarizeRoster(entries, issues), input, covers };
+}
+
+/** The roster's one-day covers (assigned backups). */
+export async function loadCovers(prisma: PrismaClient, rosterId: string): Promise<TemporaryCover[]> {
+  const rows = await prisma.temporaryCover.findMany({
+    where: { rosterId },
+    orderBy: [{ date: "asc" }, { employeeId: "asc" }],
+    select: { employeeId: true, processId: true, date: true },
+  });
+  return rows.map((r) => ({ employeeId: r.employeeId, processId: r.processId, date: fromDbDate(r.date) }));
 }
 
 async function loadEntries(prisma: PrismaClient, rosterId: string): Promise<RosterEntry[]> {
@@ -61,7 +98,7 @@ async function loadEntries(prisma: PrismaClient, rosterId: string): Promise<Rost
   return toPlainEntries(rows);
 }
 
-function validateEntries(input: GenerateRosterInput, entries: RosterEntry[]) {
+function validateEntries(input: GenerateRosterInput, entries: RosterEntry[], temporaryCovers: TemporaryCover[]) {
   return runPure(() =>
     validateRoster({
       month: input.month,
@@ -72,6 +109,7 @@ function validateEntries(input: GenerateRosterInput, entries: RosterEntry[]) {
       demand: input.demand,
       entries,
       leaves: input.leaves,
+      temporaryCovers,
       settings: input.settings,
     }),
   );

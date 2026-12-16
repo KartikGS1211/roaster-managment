@@ -13,7 +13,7 @@ import { getRosterWithIssues } from "./queries";
 import { indexRoster } from "./views";
 
 async function loadRosterView(rosterId: string) {
-  const { roster, entries, issues, summary, input } = await getRosterWithIssues(prisma, rosterId);
+  const { roster, entries, issues, summary, input, covers } = await getRosterWithIssues(prisma, rosterId);
   const employeeIds = [...new Set(entries.map((e) => e.employeeId))];
 
   // Everyone in the saved roster (even if since made inactive), and all pods.
@@ -29,6 +29,7 @@ async function loadRosterView(rosterId: string) {
     issues,
     counts: { hard: summary.issues.hard, soft: summary.issues.soft },
     input,
+    covers,
     employees,
     pods,
     lastEdit,
@@ -87,6 +88,7 @@ export function viewIndex(view: RosterView) {
     brands: view.input.brands,
     employees: view.employees,
     settings: view.input.settings,
+    temporaryCovers: view.covers,
   });
 }
 

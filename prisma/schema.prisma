@@ -73,10 +73,11 @@ model Employee {
   preferredOffDays       Int[]   @default([])
   preferenceStrength     Int     @default(1)
 
-  ledPods       Pod[]         @relation("PodLead")
-  assignments   Assignment[]
-  leaves        Leave[]
-  rosterEntries RosterEntry[]
+  ledPods         Pod[]            @relation("PodLead")
+  assignments     Assignment[]
+  leaves          Leave[]
+  rosterEntries   RosterEntry[]
+  temporaryCovers TemporaryCover[]
 
   @@index([podId])
 }
@@ -98,8 +99,9 @@ model Process {
   calendarType    CalendarType
   minStaffDefault Int          @default(1)
 
-  coverageRules CoverageRule[]
-  assignments   Assignment[]
+  coverageRules   CoverageRule[]
+  assignments     Assignment[]
+  temporaryCovers TemporaryCover[]
 
   @@unique([brandId, name])
 }
@@ -154,14 +156,15 @@ model Leave {
 // ───────────── Rosters ─────────────
 
 model Roster {
-  id        String        @id @default(cuid())
+  id        String           @id @default(cuid())
   /// Format YYYY-MM.
   month     String
   version   Int
-  status    RosterStatus  @default(DRAFT)
-  createdAt DateTime      @default(now())
+  status    RosterStatus     @default(DRAFT)
+  createdAt DateTime         @default(now())
   entries   RosterEntry[]
   edits     RosterEdit[]
+  covers    TemporaryCover[]
 
   @@unique([month, version])
 }
@@ -186,15 +189,16 @@ model RosterEntry {
 /// One manual cell edit, newest last. Keeps the state before the edit, so an edit can be undone
 /// exactly and every edited cell can be reset to what the generator produced.
 model RosterEdit {
-  id           String      @id @default(cuid())
+  id           String          @id @default(cuid())
   rosterId     String
-  roster       Roster      @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  roster       Roster          @relation(fields: [rosterId], references: [id], onDelete: Cascade)
   entryId      String
-  entry        RosterEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  entry        RosterEntry     @relation(fields: [entryId], references: [id], onDelete: Cascade)
   fromStatus   EntryStatus
   fromIsManual Boolean
   toStatus     EntryStatus
-  createdAt    DateTime    @default(now())
+  createdAt    DateTime        @default(now())
+  cover        TemporaryCover?
 
   @@index([rosterId, createdAt])
   @@index([entryId, createdAt])
@@ -206,4 +210,24 @@ model RosterEdit {
 model Setting {
   key   String @id
   value Json
+}
+
+/// A one-day cover from "Assign backup": the employee counts toward this process on this date in
+/// this roster only (permanent Assignments apply to every date, so they cannot express this).
+/// Linked to the edit that set the employee to WORKING, so Undo and Reset remove both together.
+model TemporaryCover {
+  id         String     @id @default(cuid())
+  rosterId   String
+  roster     Roster     @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  editId     String     @unique
+  edit       RosterEdit @relation(fields: [editId], references: [id], onDelete: Cascade)
+  employeeId String
+  employee   Employee   @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  processId  String
+  process    Process    @relation(fields: [processId], references: [id], onDelete: Cascade)
+  date       DateTime   @db.Date
+  createdAt  DateTime   @default(now())
+
+  @@unique([rosterId, employeeId, processId, date])
+  @@index([rosterId, date])
 }

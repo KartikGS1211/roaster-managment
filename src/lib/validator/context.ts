@@ -13,6 +13,7 @@ import type {
   Process,
   RosterEntry,
   SettingsConfig,
+  TemporaryCover,
 } from "../types";
 
 export type ValidateRosterInput = {
@@ -24,6 +25,8 @@ export type ValidateRosterInput = {
   demand: Demand;
   entries: RosterEntry[];
   leaves: Leave[];
+  /** One-day covers (assigned backups). Each counts toward its process on its date only. */
+  temporaryCovers?: TemporaryCover[];
   /** Global defaults. Per-employee limits (maxConsecutiveWorkDays, weeklyOffsPerWeek) take precedence. */
   settings: SettingsConfig;
 };
@@ -36,6 +39,8 @@ export type ValidationContext = {
   rosteredEmployees: Employee[];
   assignmentsByProcess: Map<string, Assignment[]>;
   assignmentsByEmployee: Map<string, Assignment[]>;
+  /** Employees covering a process on a date without being assigned to it. */
+  coversOn(processId: string, date: DateString): string[];
   process(id: string): Process;
   brand(id: string): Brand;
   employeeName(id: string): string;
@@ -67,6 +72,12 @@ export function buildContext(input: ValidateRosterInput): ValidationContext {
     (a, b) => a.employeeId.localeCompare(b.employeeId) || a.processId.localeCompare(b.processId),
   );
 
+  const covers = new Map<string, string[]>();
+  for (const c of input.temporaryCovers ?? []) {
+    const key = `${c.processId}|${c.date}`;
+    covers.set(key, [...new Set([...(covers.get(key) ?? []), c.employeeId])].sort());
+  }
+
   const approvedLeaves = groupBy(
     input.leaves.filter((l) => l.status === "APPROVED"),
     (l) => l.employeeId,
@@ -79,6 +90,7 @@ export function buildContext(input: ValidateRosterInput): ValidationContext {
     rosteredEmployees: input.employees.filter((e) => rosteredIds.has(e.id)),
     assignmentsByProcess: groupBy(assignments, (a) => a.processId),
     assignmentsByEmployee: groupBy(assignments, (a) => a.employeeId),
+    coversOn: (processId, date) => covers.get(`${processId}|${date}`) ?? [],
     process: (id) => mustGet(processById, id, "process"),
     brand: (id) => mustGet(brandById, id, "brand"),
     employeeName: (id) => mustGet(employeeById, id, "employee").name,

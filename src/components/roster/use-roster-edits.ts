@@ -9,10 +9,34 @@ import { startTransition, useState } from "react";
 import type { LastEdit } from "@/lib/rosters/edits";
 import { cellKey, type GridCell } from "@/lib/rosters/grid";
 import { newHardIssues } from "@/lib/rosters/issues-view";
-import type { EntryStatus, Issue, RosterEntry } from "@/lib/types";
+import type { LeaveImpact } from "@/lib/rosters/leave-impact";
+import type { EntryStatus, Issue, LeaveStatus, LeaveType, RosterEntry } from "@/lib/types";
 
 type ServerState = { changed: RosterEntry[]; issues: Issue[]; lastEdit: LastEdit | null };
-export type EditWarning = { editId: string; employeeId: string; date: string; status: EntryStatus; issues: Issue[] };
+export type EditWarning = {
+  editId: string;
+  employeeId: string;
+  date: string;
+  status: EntryStatus;
+  issues: Issue[];
+  /** Set for "Assign backup": what was assigned, e.g. "Chai Tales (ACC)". */
+  coverFor?: string;
+};
+
+export type LeaveBody = { employeeId: string; fromDate: string; toDate: string; type: LeaveType; status: LeaveStatus; note?: string };
+export type LeaveResult = ServerState & {
+  employeeId: string;
+  changedDays: number;
+  replacedManualEdits: number;
+  weeks: { from: string; to: string }[];
+  impact: LeaveImpact;
+};
+
+type AssignResult = ServerState & {
+  editId: string;
+  assigned: { employeeId: string; name: string; processLabel: string; date: string; temporaryCover: boolean };
+  compOffNote: string | null;
+};
 
 async function call<T extends ServerState>(url: string, method: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -85,6 +109,33 @@ export function useRosterEdits({ rosterId, cells, issues: serverIssues, lastEdit
     });
   }
 
+  /**
+   * Assigns a suggested backup to a coverage gap. The cell turns WORKING at once; resolves to the
+   * server's answer and the new HARD issues it caused (which also open the warning).
+   */
+  function assignBackup(processId: string, date: string, employeeId: string) {
+    const key = cellKey(employeeId, date);
+    const before = cellAt(employeeId, date);
+    const issuesBefore = state.issues;
+    setOverrides((o) => ({ ...o, [key]: { status: "WORKING", isManual: true } }));
+
+    return run(async () => {
+      try {
+        const res = await call<AssignResult>(`/api/roster/${rosterId}/assign-backup`, "POST", { processId, date, employeeId });
+        apply(res);
+        const added = newHardIssues(issuesBefore, res.issues);
+        if (added.length > 0) {
+          setWarning({ editId: res.editId, employeeId, date, status: "WORKING", issues: added, coverFor: res.assigned.processLabel });
+        }
+        return { res, added };
+      } catch (error) {
+        if (before) setOverrides((o) => ({ ...o, [key]: before }));
+        startTransition(() => router.refresh()); // the suggestions may be out of date
+        throw error;
+      }
+    });
+  }
+
   /** Keeps the edit that raised the warning. Returns the warning so the caller can point at it. */
   function confirmWarning() {
     const kept = warning;
@@ -110,6 +161,22 @@ export function useRosterEdits({ rosterId, cells, issues: serverIssues, lastEdit
     return res.undone;
   });
 
+  /** Adds a leave to this roster (only that employee's leave days change). */
+  const addLeave = (leave: LeaveBody) =>
+    run(async () => {
+      const res = await call<LeaveResult>(`/api/roster/${rosterId}/leave`, "POST", leave);
+      apply(res);
+      return res;
+    });
+
+  /** Re-runs the generator for the weeks touching from..to only (manual cells are kept). */
+  const regenerateWeek = (range: { from: string; to: string }) =>
+    run(async () => {
+      const res = await call<ServerState & { changedCells: number; message: string }>(`/api/roster/${rosterId}/regenerate-week`, "POST", range);
+      apply(res);
+      return res;
+    });
+
   const reset = () => run(async () => {
     const res = await call<ServerState & { resetCount: number; untraceable: number }>(`/api/roster/${rosterId}/reset-manual`, "POST");
     apply(res);
@@ -119,5 +186,21 @@ export function useRosterEdits({ rosterId, cells, issues: serverIssues, lastEdit
   const mergedCells = { ...cells, ...overrides };
   const manualCount = Object.values(mergedCells).filter((c) => c.isManual).length;
 
-  return { cells: mergedCells, cellAt, issues: state.issues, lastEdit: state.lastEdit, manualCount, busy, warning, edit, confirmWarning, cancelWarning, undo, reset };
+  return {
+    cells: mergedCells,
+    cellAt,
+    issues: state.issues,
+    lastEdit: state.lastEdit,
+    manualCount,
+    busy,
+    warning,
+    edit,
+    assignBackup,
+    addLeave,
+    regenerateWeek,
+    confirmWarning,
+    cancelWarning,
+    undo,
+    reset,
+  };
 }

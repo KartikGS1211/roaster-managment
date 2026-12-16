@@ -1,6 +1,7 @@
 // PURE: the Pod, Brand, Process and Employee views of a saved roster. Everything is computed from
 // one index built once, and counts people exactly like the validator does: an assigned employee
-// (any role) counts toward a process when WORKING on a day the process requires staff.
+// (any role) counts toward a process when WORKING on a day the process requires staff, and so does
+// someone with a one-day cover (an assigned backup) on that day.
 
 import { getDatesInMonth, getWeeksInMonth, isDateInRange } from "../dates";
 import { compOffCreditsFrom, type CompOffCredit } from "../scheduler/comp-off";
@@ -17,6 +18,7 @@ import type {
   MonthString,
   Process,
   RosterEntry,
+  TemporaryCover,
 } from "../types";
 
 export type RosterViewInput = {
@@ -30,7 +32,11 @@ export type RosterViewInput = {
   brands: Brand[];
   employees: { id: string; name: string }[];
   settings: { compOffOnHolidayWork: boolean };
+  temporaryCovers?: TemporaryCover[];
 };
+
+/** Role shown for someone covering a process for one day without being assigned to it. */
+export type CoverRole = AssignmentRole | "COVER";
 
 export type RosterIndex = ReturnType<typeof indexRoster>;
 
@@ -52,6 +58,9 @@ export function indexRoster(input: RosterViewInput) {
     byEmployee.set(a.employeeId, [...(byEmployee.get(a.employeeId) ?? []), a]);
   }
 
+  const covers = input.temporaryCovers ?? [];
+  const coversOn = (processId: string, date: DateString) =>
+    covers.filter((c) => c.processId === processId && c.date === date && !(byEmployee.get(c.employeeId) ?? []).some((a) => a.processId === processId));
   const required = (processId: string, date: DateString) => input.demand[processId]?.[date] ?? 0;
   const entry = (employeeId: string, date: DateString) => entries.get(`${employeeId}|${date}`);
   const rostered = [...new Set(input.entries.map((e) => e.employeeId))].sort();
@@ -61,7 +70,10 @@ export function indexRoster(input: RosterViewInput) {
       employeeIds: rostered,
       dates,
       status: (employeeId, i) => entry(employeeId, dates[i])?.status ?? null,
-      processesOf: (employeeId) => (byEmployee.get(employeeId) ?? []).map((a) => a.processId),
+      processesOf: (employeeId, i) => [
+        ...(byEmployee.get(employeeId) ?? []).map((a) => a.processId),
+        ...covers.filter((c) => c.employeeId === employeeId && c.date === dates[i]).map((c) => c.processId),
+      ],
       required: (processId, i) => required(processId, dates[i]),
     },
     new Set(holidays.keys()),
@@ -82,6 +94,8 @@ export function indexRoster(input: RosterViewInput) {
       input.processes.filter((p) => p.brandId === brandId).sort((a, b) => a.name.localeCompare(b.name)),
     assigneesOf: (processId: string) => byProcess.get(processId) ?? [],
     assignmentsOf: (employeeId: string) => byEmployee.get(employeeId) ?? [],
+    coversOn,
+    coversOf: (employeeId: string) => covers.filter((c) => c.employeeId === employeeId && processes.has(c.processId)),
     leaveOn: (employeeId: string, date: DateString) =>
       approvedLeaves.find((l) => l.employeeId === employeeId && isDateInRange(date, l.fromDate, l.toDate)) ?? null,
     leavesOf: (employeeId: string) =>
@@ -124,8 +138,8 @@ export type DayCoverage = {
   date: DateString;
   required: number;
   state: CoverageState;
-  working: { employeeId: string; name: string; role: AssignmentRole }[];
-  off: { employeeId: string; name: string; role: AssignmentRole; status: EntryStatus | null; reason: string }[];
+  working: { employeeId: string; name: string; role: CoverRole }[];
+  off: { employeeId: string; name: string; role: CoverRole; status: EntryStatus | null; reason: string }[];
 };
 
 export function coverageState(required: number, working: number): CoverageState {
@@ -145,6 +159,12 @@ export function processCoverage(ix: RosterIndex, processId: string): DayCoverage
       const status = ix.entry(a.employeeId, date)?.status ?? null;
       if (status === "WORKING") working.push(person);
       else off.push({ ...person, status, reason: offReason(ix, a.employeeId, date) });
+    }
+    for (const c of ix.coversOn(processId, date)) {
+      const person = { employeeId: c.employeeId, name: ix.name(c.employeeId), role: "COVER" as const };
+      const status = ix.entry(c.employeeId, date)?.status ?? null;
+      if (status === "WORKING") working.push(person);
+      else off.push({ ...person, status, reason: offReason(ix, c.employeeId, date) });
     }
     return { date, required, state: coverageState(required, working.length), working, off };
   });
