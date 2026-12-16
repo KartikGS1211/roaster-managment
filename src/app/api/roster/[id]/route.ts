@@ -8,5 +8,6 @@ import { getRosterWithIssues } from "@/lib/rosters/queries";
 export const GET = handle(async (_request, ctx: RouteContext<"/api/roster/[id]">) => {
   await connection(); // always run at request time (never prerendered)
   const id = parse(rosterIdSchema, (await ctx.params).id, "INVALID_ID", "Roster id is invalid");
-  return Response.json(await getRosterWithIssues(prisma, id));
+  const { roster, entries, issues, summary } = await getRosterWithIssues(prisma, id);
+  return Response.json({ roster, entries, issues, summary });
 });

@@ -8,6 +8,7 @@ import {
   isDateInRange,
   isSunday,
   isValidDateString,
+  formatMonth,
 } from "@/lib/dates";
 
 describe("getDatesInMonth", () => {
@@ -147,6 +148,14 @@ describe("isValidDateString", () => {
     for (const bad of ["2027-02-29", "2027-04-31", "2027-1-5", "27-01-05", "2027-01-05T00:00:00Z", ""]) {
       expect(isValidDateString(bad)).toBe(false);
     }
+  });
+});
+
+describe("formatMonth", () => {
+  it('formats as "Month YYYY" and rejects bad months', () => {
+    expect(formatMonth("2027-01")).toBe("January 2027");
+    expect(formatMonth("2026-12")).toBe("December 2026");
+    expect(() => formatMonth("2027-13")).toThrow();
   });
 });
 

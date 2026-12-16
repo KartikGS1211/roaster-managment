@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full">
         <TooltipProvider>
           <AppSidebar />
-          <main className="flex-1 overflow-auto p-8">{children}</main>
+          <main className="min-w-0 flex-1 overflow-auto p-8">{children}</main>
           <Toaster />
         </TooltipProvider>
       </body>

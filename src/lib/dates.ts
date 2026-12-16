@@ -88,6 +88,17 @@ export function isDateInRange(date: DateString, from: DateString, to: DateString
 const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+const MONTH_LONG = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** "2027-01" → "January 2027". Throws on an invalid month. */
+export function formatMonth(month: MonthString): string {
+  const first = getDatesInMonth(month)[0];
+  return `${MONTH_LONG[Number(first.slice(5, 7)) - 1]} ${first.slice(0, 4)}`;
+}
+
 /** Human-friendly date for messages, e.g. "Sun 14 Dec". */
 export function formatDisplayDate(date: DateString): string {
   const d = new Date(toUtcMs(date));
