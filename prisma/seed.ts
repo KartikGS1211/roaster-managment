@@ -6,12 +6,16 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { EMPLOYEES, PODS } from "./seed-data/people";
 import { BRANDS } from "./seed-data/brands";
-import { DEFAULT_SETTINGS, HOLIDAYS_BY_MONTH, LEAVES } from "./seed-data/calendar";
+import {
+  DEFAULT_SETTINGS,
+  HOLIDAYS_BY_MONTH,
+  LEAVES,
+} from "./seed-data/calendar";
 
 const EXPECTED = { employees: 32, singleEmployeeBrands: 16, brands: 20 };
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL }),
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
 
 /** Date-only value stored as UTC midnight, so @db.Date never shifts a day. */
@@ -21,7 +25,9 @@ function dateOnly(year: number, month: number, day: number): Date {
 
 function nextMonth(today = new Date()): { year: number; month: number } {
   const month = today.getMonth() + 2; // getMonth() is 0-based; +1 for 1-based, +1 for next
-  return month > 12 ? { year: today.getFullYear() + 1, month: 1 } : { year: today.getFullYear(), month };
+  return month > 12
+    ? { year: today.getFullYear() + 1, month: 1 }
+    : { year: today.getFullYear(), month };
 }
 
 async function clearAll() {
@@ -41,7 +47,9 @@ async function clearAll() {
 }
 
 async function seedPeople(): Promise<Map<string, string>> {
-  const pods = await prisma.pod.createManyAndReturn({ data: PODS.map((name) => ({ name })) });
+  const pods = await prisma.pod.createManyAndReturn({
+    data: PODS.map((name) => ({ name })),
+  });
   const podId = new Map(pods.map((p) => [p.name, p.id]));
 
   const employees = await prisma.employee.createManyAndReturn({
@@ -57,7 +65,10 @@ async function seedPeople(): Promise<Map<string, string>> {
   const idByKey = new Map(EMPLOYEES.map((e) => [e.key, idByName.get(e.name)!]));
 
   for (const lead of EMPLOYEES.filter((e) => e.isPodLead)) {
-    await prisma.pod.update({ where: { id: podId.get(lead.pod)! }, data: { leadEmployeeId: idByKey.get(lead.key) } });
+    await prisma.pod.update({
+      where: { id: podId.get(lead.pod)! },
+      data: { leadEmployeeId: idByKey.get(lead.key) },
+    });
   }
   return idByKey;
 }
@@ -76,7 +87,9 @@ function allocationsFor(): (employeeKey: string) => number {
   const total = new Map<string, number>();
   for (const brand of BRANDS)
     for (const p of brand.processes)
-      for (const s of p.staff) if ((s.role ?? "PRIMARY") === "PRIMARY") total.set(s.employee, (total.get(s.employee) ?? 0) + 1);
+      for (const s of p.staff)
+        if ((s.role ?? "PRIMARY") === "PRIMARY")
+          total.set(s.employee, (total.get(s.employee) ?? 0) + 1);
 
   const handedOut = new Map<string, number>();
   return (key) => {
@@ -105,7 +118,8 @@ async function seedBrands(idByKey: Map<string, string>) {
                 return {
                   employeeId: employeeId(idByKey, s.employee),
                   role,
-                  allocationPercent: role === "PRIMARY" ? nextAllocation(s.employee) : 100,
+                  allocationPercent:
+                    role === "PRIMARY" ? nextAllocation(s.employee) : 100,
                 };
               }),
             },
@@ -120,7 +134,10 @@ async function seedCalendar(idByKey: Map<string, string>) {
   const { year, month } = nextMonth();
 
   await prisma.holiday.createMany({
-    data: HOLIDAYS_BY_MONTH[month].map(([day, name]) => ({ date: dateOnly(year, month, day), name })),
+    data: HOLIDAYS_BY_MONTH[month].map(([day, name]) => ({
+      date: dateOnly(year, month, day),
+      name,
+    })),
   });
 
   await prisma.leave.createMany({
@@ -135,21 +152,29 @@ async function seedCalendar(idByKey: Map<string, string>) {
   });
 
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
-    await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+    await prisma.setting.upsert({
+      where: { key },
+      create: { key, value },
+      update: { value },
+    });
   }
   return { year, month };
 }
 
 /** Counts come from the database, not the seed arrays, so the summary reflects what was saved. */
 async function summarize(target: { year: number; month: number }) {
-  const [employees, brands, processes, holidays, leaves, primaries] = await Promise.all([
-    prisma.employee.count(),
-    prisma.brand.count(),
-    prisma.process.count(),
-    prisma.holiday.count(),
-    prisma.leave.count(),
-    prisma.assignment.findMany({ where: { role: "PRIMARY" }, select: { employeeId: true, process: { select: { brandId: true } } } }),
-  ]);
+  const [employees, brands, processes, holidays, leaves, primaries] =
+    await Promise.all([
+      prisma.employee.count(),
+      prisma.brand.count(),
+      prisma.process.count(),
+      prisma.holiday.count(),
+      prisma.leave.count(),
+      prisma.assignment.findMany({
+        where: { role: "PRIMARY" },
+        select: { employeeId: true, process: { select: { brandId: true } } },
+      }),
+    ]);
 
   // A brand's headcount = distinct PRIMARY employees across its processes (BACKUPs don't count).
   const staffByBrand = new Map<string, Set<string>>();
@@ -175,11 +200,16 @@ async function summarize(target: { year: number; month: number }) {
   console.log("─────────────────────────────────");
 
   const problems: string[] = [];
-  if (employees !== EXPECTED.employees) problems.push(`expected ${EXPECTED.employees} employees, got ${employees}`);
-  if (brands !== EXPECTED.brands) problems.push(`expected ${EXPECTED.brands} brands, got ${brands}`);
+  if (employees !== EXPECTED.employees)
+    problems.push(`expected ${EXPECTED.employees} employees, got ${employees}`);
+  if (brands !== EXPECTED.brands)
+    problems.push(`expected ${EXPECTED.brands} brands, got ${brands}`);
   if (single !== EXPECTED.singleEmployeeBrands)
-    problems.push(`expected ${EXPECTED.singleEmployeeBrands} single-employee brands, got ${single}`);
-  if (problems.length) throw new Error(`Seed data does not match targets: ${problems.join("; ")}`);
+    problems.push(
+      `expected ${EXPECTED.singleEmployeeBrands} single-employee brands, got ${single}`,
+    );
+  if (problems.length)
+    throw new Error(`Seed data does not match targets: ${problems.join("; ")}`);
 }
 
 async function main() {
