@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatMonth } from "@/lib/dates";
+import { buttonVariants } from "@/components/ui/button";
 import type { RosterListItem } from "@/lib/rosters/queries";
 import {
   DeleteDraftButton,
@@ -46,7 +47,17 @@ export function RosterList({
       <div className="flex justify-end">
         <PruneDraftsButton drafts={prunable} />
       </div>
-      <div className="rounded-lg border">
+      <div className="space-y-3 md:hidden">
+        {rosters.map((r) => (
+          <article key={r.id} className="space-y-3 rounded-lg border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><Link href={`/roster/${r.id}`} className="font-medium underline-offset-4 hover:underline">{formatMonth(r.month)} · v{r.version}</Link><RosterStatusBadge status={r.status} /></div>
+            <div className="flex flex-wrap gap-2" title={r.error ?? undefined}><IssueCount count={r.hard} severity="HARD" /><IssueCount count={r.soft} severity="SOFT" /></div>
+            <p className="text-xs text-muted-foreground">Created {created(r.createdAt)}</p>
+            <div className="flex flex-wrap gap-2"><Link href={`/roster/${r.id}`} className={buttonVariants({ className: "min-h-10 flex-1" })}>View</Link>{r.status === "DRAFT" && <DeleteDraftButton rosterId={r.id} label={`${formatMonth(r.month)} v${r.version}`} compact />}</div>
+          </article>
+        ))}
+      </div>
+      <div className="hidden overflow-x-auto rounded-lg border md:block">
         <Table>
           <TableHeader>
             <TableRow>

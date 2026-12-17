@@ -8,6 +8,7 @@ import { useState } from "react";
 import { CALENDAR_TYPE_LABELS } from "@/components/admin/labels";
 import { StaffingBadge } from "@/components/staffing-badge";
 import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { GridDate } from "@/lib/rosters/grid";
 import type { DayCoverage, ProcessSummary } from "@/lib/rosters/views";
 import { CoverageBar, CoverageLegend } from "./coverage-bar";
@@ -24,7 +25,7 @@ export function BrandCoverage({ rosterId, processes, dates, initialDate }: Props
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-[16rem_minmax(0,1fr)] items-center gap-x-4 gap-y-4">
+      <div className="grid gap-4 sm:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)] sm:items-center">
         <span className="text-xs text-muted-foreground">Click a day to see who covers it.</span>
         <DatePicker dates={dates} value={selected} onChange={setSelected} />
         {processes.map((p) => (
@@ -32,14 +33,13 @@ export function BrandCoverage({ rosterId, processes, dates, initialDate }: Props
         ))}
       </div>
       <CoverageLegend />
-      {day && (
-        <DayDetails
-          rosterId={rosterId}
-          date={day.date}
-          holiday={day.holiday}
-          rows={processes.map((p) => ({ label: p.name, day: p.coverage.find((c) => c.date === selected)! }))}
-        />
-      )}
+      {day && <div className="hidden sm:block"><DayDetails rosterId={rosterId} date={day.date} holiday={day.holiday} rows={processes.map((p) => ({ label: p.name, day: p.coverage.find((c) => c.date === selected)! }))} /></div>}
+      <Sheet open={!!day} onOpenChange={(open) => !open && setSelected("")}>
+        <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto sm:hidden">
+          <SheetHeader><SheetTitle>Coverage details</SheetTitle></SheetHeader>
+          {day && <div className="px-4 pb-4"><DayDetails rosterId={rosterId} date={day.date} holiday={day.holiday} rows={processes.map((p) => ({ label: p.name, day: p.coverage.find((c) => c.date === selected)! }))} /></div>}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

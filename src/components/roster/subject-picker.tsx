@@ -13,14 +13,14 @@ export function SubjectPicker({ param, label, options, value }: { param: string;
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
       <span className="text-sm font-medium">{label}</span>
       <Select
         items={options}
         value={value}
         onValueChange={(v) => v && startTransition(() => router.replace(`${pathname}?${param}=${encodeURIComponent(v)}`, { scroll: false }))}
       >
-        <SelectTrigger className="w-72" aria-label={label}>
+        <SelectTrigger className="w-full sm:w-72" aria-label={label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>

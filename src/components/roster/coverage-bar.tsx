@@ -16,7 +16,8 @@ export type CoverageDay = { date: string; state: CoverageState; required: number
 /** One coloured segment per day. Segments are equal width, so a DatePicker above lines up with them. */
 export function CoverageBar(props: { days: CoverageDay[]; selected?: string | null; onSelect?: (date: string) => void; label: string }) {
   return (
-    <div className="flex gap-px" role="group" aria-label={`Daily coverage: ${props.label}`}>
+    <div className="overflow-x-auto" role="group" aria-label={`Daily coverage: ${props.label}`}>
+      <div className="flex min-w-[620px] gap-px">
       {props.days.map((d) => {
         const text = `${formatDisplayDate(d.date)}: ${d.state === "CLOSED" ? "closed" : `${d.working} working of ${d.required} required`}`;
         return (
@@ -35,6 +36,7 @@ export function CoverageBar(props: { days: CoverageDay[]; selected?: string | nu
           />
         );
       })}
+      </div>
     </div>
   );
 }

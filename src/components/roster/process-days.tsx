@@ -38,7 +38,7 @@ export function ProcessDays({ rosterId, coverage, dates, issuesByDate }: Props) 
       </div>
       <CoverageLegend />
 
-      <div className="rounded-lg border">
+      <div className="overflow-x-auto rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>

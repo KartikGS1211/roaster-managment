@@ -40,17 +40,17 @@ export function GenerateRosterCard({ defaultMonth }: { defaultMonth: string }) {
   }
 
   return (
-    <Card className="max-w-md">
+    <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle>Generate a roster</CardTitle>
         <CardDescription>Creates a new draft version for the month. Earlier versions are kept.</CardDescription>
       </CardHeader>
-      <CardContent className="flex items-end gap-2">
-        <div className="space-y-1.5">
+      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="w-full space-y-1.5 sm:w-auto">
           <Label htmlFor="roster-month">Month</Label>
-          <Input id="roster-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-44" />
+          <Input id="roster-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-full sm:w-44" />
         </div>
-        <Button onClick={generate} disabled={pending}>
+        <Button className="min-h-10 w-full sm:w-auto" onClick={generate} disabled={pending}>
           <Sparkles /> {pending ? "Generating…" : "Generate roster"}
         </Button>
       </CardContent>

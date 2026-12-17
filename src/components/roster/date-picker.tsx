@@ -7,7 +7,8 @@ import type { GridDate } from "@/lib/rosters/grid";
 /** A strip of the month's days. Sundays and holidays are tinted; days with HARD issues get a red mark. */
 export function DatePicker({ dates, value, onChange }: { dates: GridDate[]; value: string | null; onChange: (date: string) => void }) {
   return (
-    <div className="flex gap-px" role="radiogroup" aria-label="Choose a day">
+    <div className="overflow-x-auto" role="radiogroup" aria-label="Choose a day">
+      <div className="flex min-w-[620px] gap-px">
       {dates.map((d) => {
         const selected = d.date === value;
         const title = [formatDisplayDate(d.date), d.holiday, d.issueCount ? `${d.issueCount} issue(s), ${d.hardCount} HARD` : null]
@@ -34,6 +35,7 @@ export function DatePicker({ dates, value, onChange }: { dates: GridDate[]; valu
           </button>
         );
       })}
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { STATUS_STYLES } from "./status-styles";
 
 export function RosterLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:gap-x-4">
       {Object.values(STATUS_STYLES).map((s) => (
         <span key={s.code} className="flex items-center gap-1.5">
           <span className={`inline-flex h-5 w-7 items-center justify-center rounded-sm text-[10px] font-semibold ${s.className}`}>{s.code}</span>

@@ -62,30 +62,26 @@ export function EntityForm({ fields, schema, initialValues, submitLabel, onSubmi
   const other = Object.entries(errors).filter(([name]) => !shown.has(name));
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4">
+    <form onSubmit={submit} noValidate className="grid gap-4 md:grid-cols-2">
       {visible.map((field) => (
-        <FormField
-          key={field.name}
-          field={field}
-          value={values[field.name]}
-          error={errors[field.name]}
-          onChange={(v) => setValue(field.name, v)}
-        />
+        <div key={field.name} className="min-w-0">
+          <FormField field={field} value={values[field.name]} error={errors[field.name]} onChange={(v) => setValue(field.name, v)} />
+        </div>
       ))}
       {other.length > 0 && (
-        <ul className="space-y-1 text-xs text-destructive">
+        <ul className="space-y-1 text-xs text-destructive md:col-span-2">
           {other.map(([name, message]) => (
             <li key={name}>{message}</li>
           ))}
         </ul>
       )}
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end md:col-span-2">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
+          <Button className="min-h-10 sm:min-h-0" type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Cancel
           </Button>
         )}
-        <Button type="submit" disabled={pending}>
+        <Button className="min-h-10 sm:min-h-0" type="submit" disabled={pending}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </div>

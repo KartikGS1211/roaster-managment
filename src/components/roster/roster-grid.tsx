@@ -72,7 +72,7 @@ const GridTable = memo(function GridTable({ grid, highlight, onHover, onLeave, o
   return (
     <div
       ref={scroller}
-      className="max-h-[calc(100vh-15rem)] overflow-auto rounded-lg border"
+      className="max-h-[calc(100vh-13rem)] max-w-full overflow-auto rounded-lg border overscroll-contain"
       onMouseOver={onHover}
       onMouseLeave={onLeave}
       onClick={
@@ -95,7 +95,7 @@ const GridTable = memo(function GridTable({ grid, highlight, onHover, onLeave, o
       <table className="border-separate border-spacing-0 text-xs">
         <thead>
           <tr>
-            <th className="sticky top-0 left-0 z-30 w-38 min-w-38 border-r border-b bg-background px-2 py-1 text-left font-medium">
+            <th className="sticky top-0 left-0 z-30 w-28 min-w-28 border-r border-b bg-background px-2 py-1 text-left font-medium sm:w-38 sm:min-w-38">
               Employee
             </th>
             {grid.dates.map((d) => (
@@ -104,7 +104,7 @@ const GridTable = memo(function GridTable({ grid, highlight, onHover, onLeave, o
                 title={headerTitle(d)}
                 data-hl={highlight?.dates.has(d.date) || undefined}
                 className={cn(
-                  "sticky top-0 z-20 w-[26px] min-w-[26px] border-b bg-background px-0 py-1 text-center font-normal",
+                  "sticky top-0 z-20 w-7 min-w-7 border-b bg-background px-0 py-1 text-center font-normal sm:w-[30px] sm:min-w-[30px]",
                   d.isSunday && "bg-rose-50 text-rose-700",
                   d.holiday && "bg-sky-100 text-sky-800",
                   highlight?.dates.has(d.date) && "bg-red-100 text-red-800 ring-2 ring-red-600 ring-inset",
@@ -173,14 +173,14 @@ function PodRows({ name, employees, grid, columns, highlight, editable }: PodRow
   return (
     <>
       <tr>
-        <th className="sticky left-0 z-10 border-r border-b bg-muted px-2 py-1 text-left font-semibold">
+          <th className="sticky left-0 z-10 max-w-28 border-r border-b bg-muted px-2 py-1 text-left font-semibold sm:max-w-38">
           {name} <span className="font-normal text-muted-foreground">· {employees.length}</span>
         </th>
         <td colSpan={columns - 1} className="border-b bg-muted" />
       </tr>
       {employees.map((e) => (
         <tr key={e.id} className="hover:[&>td]:bg-muted/40">
-          <th scope="row" className="sticky left-0 z-10 max-w-38 border-r bg-background px-2 py-0 text-left font-normal">
+          <th scope="row" className="sticky left-0 z-10 max-w-28 border-r bg-background px-2 py-0 text-left font-normal sm:max-w-38">
             <span className="flex items-center gap-1">
               <span className="truncate" title={e.name}>
                 {e.name}

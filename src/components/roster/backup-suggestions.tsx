@@ -28,7 +28,7 @@ export function BackupSuggestions({ issue, names, onAssign, busy }: Props) {
         {backups.map((s, i) => {
           const name = names[s.employeeId!] ?? "Unknown";
           return (
-            <li key={s.employeeId} className="flex items-start gap-2 rounded-md bg-background p-2 ring-1 ring-foreground/5">
+            <li key={s.employeeId} className="flex flex-col gap-2 rounded-md bg-background p-2 ring-1 ring-foreground/5 sm:flex-row sm:items-start">
               <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
                 {i + 1}
               </span>
@@ -37,7 +37,7 @@ export function BackupSuggestions({ issue, names, onAssign, busy }: Props) {
                 <p className="text-xs text-muted-foreground">{(s.reasons ?? [s.message]).join(" ")}</p>
               </div>
               {onAssign && (
-                <Button size="xs" onClick={() => onAssign(issue, s.employeeId!)} disabled={busy} aria-label={`Assign ${name} as backup`}>
+                <Button size="xs" className="min-h-10 w-full sm:min-h-0 sm:w-auto" onClick={() => onAssign(issue, s.employeeId!)} disabled={busy} aria-label={`Assign ${name} as backup`}>
                   <UserPlus /> Assign backup
                 </Button>
               )}

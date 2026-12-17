@@ -88,7 +88,7 @@ export function AddLeaveDialog({ open, onOpenChange, employees, firstDate, lastD
             </Select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="leave-from">From</Label>
               <Input id="leave-from" type="date" min={firstDate} max={lastDate} value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
@@ -99,7 +99,7 @@ export function AddLeaveDialog({ open, onOpenChange, employees, firstDate, lastD
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label id="leave-type-label">Type</Label>
               <Select items={typeItems} value={type} onValueChange={(v) => v && setType(v as LeaveType)}>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Toaster } from "@/components/ui/sonner";
@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   description: "Plan, generate and validate monthly rosters.",
 };
 
+export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: browser extensions add attributes to <html> before
@@ -29,10 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="flex min-h-full">
+      <body className="flex min-h-full min-w-0 overflow-x-hidden text-[14px] sm:text-base">
         <TooltipProvider>
           <AppSidebar />
-          <main className="min-w-0 flex-1 overflow-auto p-8">{children}</main>
+          <main className="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-8">{children}</main>
           <Toaster />
         </TooltipProvider>
       </body>

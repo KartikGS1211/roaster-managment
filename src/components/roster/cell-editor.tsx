@@ -24,7 +24,7 @@ type Props = {
 export function CellEditor({ target, cell, disabled, onPick, onClose }: Props) {
   return (
     <Popover open={!!target} onOpenChange={(open) => !open && onClose()}>
-      <PopoverContent anchor={target?.anchor} side="bottom" className="w-56 gap-1.5 p-2">
+      <PopoverContent anchor={target?.anchor} side="bottom" collisionPadding={12} className="w-[min(14rem,calc(100vw-2rem))] gap-1.5 p-2">
         {target && (
           <>
             <div className="px-1 pb-1">

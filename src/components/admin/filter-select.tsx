@@ -17,7 +17,7 @@ export function FilterSelect(props: {
   const items = [{ value: ALL, label: props.allLabel }, ...props.options];
   return (
     <Select items={items} value={props.value || ALL} onValueChange={(v) => props.onChange(!v || v === ALL ? "" : v)}>
-      <SelectTrigger className={props.className ?? "w-52"} aria-label={props.label}>
+      <SelectTrigger className={props.className ?? "w-full sm:w-52"} aria-label={props.label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>

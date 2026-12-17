@@ -15,7 +15,7 @@ import { getRosterView } from "@/lib/rosters/view-data";
 export default function RosterLayout({ children, params }: LayoutProps<"/roster/[id]">) {
   return (
     <div className="space-y-4">
-      <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/" className="inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> Dashboard
       </Link>
       <Suspense fallback={<p className="h-8 text-sm text-muted-foreground">Loading roster…</p>}>
@@ -50,15 +50,15 @@ async function RosterHeader({ params }: { params: Promise<{ id: string }> }) {
   });
   return (
     <div className="space-y-3">
-      <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{formatMonth(roster.month)}</h1>
+      <header className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <h1 className="min-w-0 text-2xl font-semibold tracking-tight">{formatMonth(roster.month)}</h1>
         <span className="text-lg text-muted-foreground">v{roster.version}</span>
         <RosterStatusBadge status={roster.status} />
         <span className="flex items-center gap-2 text-sm">
           <IssueCount count={counts.hard} severity="HARD" />
           <IssueCount count={counts.soft} severity="SOFT" />
         </span>
-        <span className="ml-auto flex flex-wrap items-center gap-2">
+        <span className="flex w-full flex-wrap items-center gap-2 lg:ml-auto lg:w-auto">
           <RosterActions
             rosterId={roster.id}
             label={label}

@@ -49,8 +49,8 @@ export function CrudTable<R extends { id: string }>(props: Props<R>) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full max-w-xs">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
@@ -64,12 +64,12 @@ export function CrudTable<R extends { id: string }>(props: Props<R>) {
         <span className="text-sm text-muted-foreground">
           {shown.length === rows.length ? `${rows.length}` : `${shown.length} of ${rows.length}`}
         </span>
-        <Button className="ml-auto" onClick={() => setEditing({})}>
+        <Button className="min-h-10 w-full sm:ml-auto sm:w-auto" onClick={() => setEditing({})}>
           <Plus /> Add {noun}
         </Button>
       </div>
 
-      <div className="rounded-lg border">
+      <div className="overflow-x-auto rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -97,10 +97,10 @@ export function CrudTable<R extends { id: string }>(props: Props<R>) {
                     </TableCell>
                   ))}
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${props.describe(row)}`} onClick={() => setEditing({ row })}>
+                    <Button variant="ghost" size="icon-sm" className="min-h-10 min-w-10" aria-label={`Edit ${props.describe(row)}`} onClick={() => setEditing({ row })}>
                       <Pencil />
                     </Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Delete ${props.describe(row)}`} onClick={() => setDeleting(row)}>
+                    <Button variant="ghost" size="icon-sm" className="min-h-10 min-w-10" aria-label={`Delete ${props.describe(row)}`} onClick={() => setDeleting(row)}>
                       <Trash2 className="text-destructive" />
                     </Button>
                   </TableCell>
@@ -112,7 +112,7 @@ export function CrudTable<R extends { id: string }>(props: Props<R>) {
       </div>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{editing?.row ? `Edit ${noun}` : `Add ${noun}`}</DialogTitle>
             {editing?.row && <DialogDescription>{props.describe(editing.row)}</DialogDescription>}

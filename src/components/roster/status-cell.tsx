@@ -18,7 +18,7 @@ export function StatusCell({ status, isManual, size = "sm", className, ...rest }
       {...rest}
       className={cn(
         "relative flex items-center justify-center rounded-sm font-semibold",
-        size === "sm" ? "h-6 text-[10px]" : "h-6 overflow-hidden px-1.5 text-[11px] whitespace-nowrap",
+        size === "sm" ? "h-7 min-h-7 min-w-7 text-[10px]" : "h-7 min-h-7 overflow-hidden px-1.5 text-[11px] whitespace-nowrap",
         style?.className ?? "bg-muted text-muted-foreground",
         className,
       )}

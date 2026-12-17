@@ -11,7 +11,7 @@ export function EmployeeCalendar({ weeks }: { weeks: EmployeeMonth["weeks"] }) {
     <div className="overflow-hidden rounded-lg border">
       <div className="grid grid-cols-7 border-b bg-muted/50 text-xs font-medium">
         {WEEKDAYS.map((d) => (
-          <div key={d} className={cn("px-2 py-1.5", d === "Sun" && "text-rose-700")}>
+          <div key={d} className={cn("px-1 py-1.5 text-center text-[10px] sm:px-2 sm:text-xs", d === "Sun" && "text-rose-700")}>
             {d}
           </div>
         ))}
@@ -22,12 +22,12 @@ export function EmployeeCalendar({ weeks }: { weeks: EmployeeMonth["weeks"] }) {
             day ? (
               <div
                 key={day.date}
-                className={cn("min-h-24 space-y-1 border-r p-1.5 last:border-r-0", i === 6 && "bg-rose-50/50", day.holiday && "bg-sky-50")}
+                className={cn("min-h-20 min-w-0 space-y-1 border-r p-1 last:border-r-0 sm:min-h-24 sm:p-1.5", i === 6 && "bg-rose-50/50", day.holiday && "bg-sky-50")}
               >
                 <div className={cn("text-sm font-medium", i === 6 && "text-rose-700")}>{day.day}</div>
                 <StatusCell size="md" status={day.status} isManual={day.isManual} className="justify-start" />
-                {day.holiday && <div className="text-[11px] leading-tight text-sky-800">{day.holiday}</div>}
-                {day.leaveType && <div className="text-[11px] text-orange-800">{LEAVE_TYPE_LABELS[day.leaveType]} leave (approved)</div>}
+                {day.holiday && <div className="truncate text-[10px] leading-tight text-sky-800 sm:text-[11px]" title={day.holiday}>{day.holiday}</div>}
+                {day.leaveType && <div className="truncate text-[10px] text-orange-800 sm:text-[11px]" title={`${LEAVE_TYPE_LABELS[day.leaveType]} leave (approved)`}>{LEAVE_TYPE_LABELS[day.leaveType]} leave</div>}
                 {day.compOff && (
                   <div className="inline-block rounded bg-violet-100 px-1 text-[10px] font-medium text-violet-800">
                     +1 comp-off ({day.compOff === "HOLIDAY" ? "holiday" : "Sunday"} worked)
@@ -35,7 +35,7 @@ export function EmployeeCalendar({ weeks }: { weeks: EmployeeMonth["weeks"] }) {
                 )}
               </div>
             ) : (
-              <div key={`blank-${i}`} className="min-h-24 border-r bg-muted/30 last:border-r-0" />
+              <div key={`blank-${i}`} className="min-h-20 border-r bg-muted/30 last:border-r-0 sm:min-h-24" />
             ),
           )}
         </div>

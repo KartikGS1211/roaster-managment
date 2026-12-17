@@ -18,7 +18,7 @@ export function RosterTabs() {
   const pathname = usePathname();
   const base = `/roster/${id}`;
   return (
-    <nav aria-label="Roster views" className="flex gap-1 border-b">
+    <nav aria-label="Roster views" className="-mx-4 flex gap-1 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
       {TABS.map((t) => {
         const href = base + t.path;
         const active = pathname === href;
@@ -28,7 +28,7 @@ export function RosterTabs() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-sm",
+              "-mb-px shrink-0 border-b-2 px-3 py-2 text-sm",
               active ? "border-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >

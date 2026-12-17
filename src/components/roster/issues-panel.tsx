@@ -53,8 +53,8 @@ export function IssuesPanel({ data, open, onOpenChange, actions }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 data-[side=right]:sm:max-w-xl">
-        <SheetHeader className="border-b">
+      <SheetContent className="h-full w-full gap-0 data-[side=right]:inset-x-0 data-[side=right]:sm:left-auto data-[side=right]:sm:max-w-[30rem]">
+        <SheetHeader className="sticky top-0 z-10 border-b bg-popover pr-12">
           <SheetTitle>Issues</SheetTitle>
           <SheetDescription className={cn("flex items-center gap-1.5 font-medium", totalHard > 0 ? "text-red-700" : "text-emerald-700")}>
             {totalHard > 0 && <AlertTriangle className="size-4" />}
@@ -148,7 +148,7 @@ function IssueCard({ issue, data, actions }: { issue: Issue; data: IssuesPanelDa
   const people = issue.employeeIds.map((id) => data.names[id] ?? "Unknown");
   return (
     <li className="space-y-1.5 rounded-lg border p-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Badge variant={issue.severity === "HARD" ? "destructive" : "secondary"} className={issue.severity === "SOFT" ? "bg-amber-100 text-amber-800" : ""}>
           {issue.severity}
         </Badge>
@@ -159,10 +159,10 @@ function IssueCard({ issue, data, actions }: { issue: Issue; data: IssuesPanelDa
       <p className="text-xs text-muted-foreground">
         <span className="font-medium">Why this happened:</span> {ISSUE_EXPLANATIONS[issue.type]}
       </p>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      <div className="flex flex-col gap-2 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1">
         {issue.processId && data.processLabels[issue.processId] && <span className="text-muted-foreground">{data.processLabels[issue.processId]}</span>}
         {people.length > 0 && <span>Affected: {people.join(", ")}</span>}
-        <Button variant="outline" size="xs" className="ml-auto" onClick={() => actions.onShow(issue)} disabled={!issue.date}>
+        <Button variant="outline" size="xs" className="min-h-10 w-full sm:ml-auto sm:min-h-0 sm:w-auto" onClick={() => actions.onShow(issue)} disabled={!issue.date}>
           <LocateFixed /> Show in grid
         </Button>
       </div>
