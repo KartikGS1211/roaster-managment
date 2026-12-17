@@ -1,30 +1,59 @@
-// Publish a roster. (Cell edits, undo and reset live in edits.ts.)
+// Publish a roster, or reopen it as a draft. (Cell edits, undo and reset live in edits.ts.)
 
 import type { PrismaClient } from "@/generated/prisma/client";
-import { conflict } from "../errors";
+import { formatMonth } from "../dates";
+import { conflict, notFound } from "../errors";
+import { checkPublish } from "./publish-rules";
 import { getRosterWithIssues } from "./queries";
 
 /**
- * Publishes a roster. Refuses (409) while HARD issues exist unless force is true, so an invalid
- * roster is never published silently. A forced publish says how many HARD issues it overrode.
+ * Publishes a roster. While HARD issues exist it is refused (409 NOTE_REQUIRED, listing them)
+ * unless a note explains why it is being published with known issues. A published roster is
+ * read-only: every edit function refuses it until it is reopened as a draft.
  */
-export async function publishRoster(prisma: PrismaClient, rosterId: string, force: boolean) {
+export async function publishRoster(prisma: PrismaClient, rosterId: string, note?: string | null) {
   const { roster, issues, summary } = await getRosterWithIssues(prisma, rosterId);
-  const hard = issues.filter((i) => i.severity === "HARD");
-
-  if (hard.length > 0 && !force) {
-    const hardByType: Record<string, number> = {};
-    for (const i of hard) hardByType[i.type] = (hardByType[i.type] ?? 0) + 1;
-    throw conflict(
-      "HARD_ISSUES",
-      `Roster ${roster.month} v${roster.version} has ${hard.length} HARD issue(s). Fix them, or publish with "force": true.`,
-      { hardIssues: hard.length, byType: hardByType, examples: hard.slice(0, 10).map((i) => i.message) },
-    );
+  if (roster.status === "PUBLISHED") {
+    throw conflict("ALREADY_PUBLISHED", `${formatMonth(roster.month)} v${roster.version} is already published.`);
   }
 
-  const updated =
-    roster.status === "PUBLISHED"
-      ? roster
-      : await prisma.roster.update({ where: { id: rosterId }, data: { status: "PUBLISHED" } });
-  return { roster: updated, forced: hard.length > 0, hardIssuesOverridden: hard.length, summary };
+  const decision = checkPublish(issues, note);
+  if (!decision.ok) {
+    const hard = issues.filter((i) => i.severity === "HARD");
+    throw conflict(decision.code, decision.message, {
+      hardIssues: hard.length,
+      issues: hard.map((i) => ({ id: i.id, type: i.type, date: i.date ?? null, message: i.message })),
+    });
+  }
+
+  // status in the filter: two publishes at once cannot both succeed.
+  const { count } = await prisma.roster.updateMany({
+    where: { id: rosterId, status: "DRAFT" },
+    data: { status: "PUBLISHED", publishedAt: new Date(), publishNote: decision.note, publishedHardIssues: decision.hardIssues },
+  });
+  if (count === 0) throw conflict("ALREADY_PUBLISHED", `${formatMonth(roster.month)} v${roster.version} is already published.`);
+
+  const updated = await prisma.roster.findUniqueOrThrow({ where: { id: rosterId } });
+  const label = `${formatMonth(roster.month)} v${roster.version}`;
+  return {
+    roster: updated,
+    withKnownIssues: decision.hardIssues > 0,
+    summary,
+    message:
+      decision.hardIssues > 0
+        ? `Published ${label} with ${decision.hardIssues} known HARD issue(s). It is read-only now.`
+        : `Published ${label}. It is read-only now.`,
+  };
+}
+
+/** Makes a published roster an editable draft again. The publish note is cleared with it. */
+export async function reopenRoster(prisma: PrismaClient, rosterId: string) {
+  const roster = await prisma.roster.findUnique({ where: { id: rosterId } });
+  if (!roster) throw notFound(`Roster ${rosterId} not found`);
+  if (roster.status === "DRAFT") throw conflict("ALREADY_DRAFT", `${formatMonth(roster.month)} v${roster.version} is already a draft.`);
+  const updated = await prisma.roster.update({
+    where: { id: rosterId },
+    data: { status: "DRAFT", publishedAt: null, publishNote: null, publishedHardIssues: null },
+  });
+  return { roster: updated, message: `Reopened ${formatMonth(roster.month)} v${roster.version} as a draft. You can edit it again.` };
 }

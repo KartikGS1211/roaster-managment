@@ -22,7 +22,8 @@ export const entryEditBodySchema = z.strictObject({
   status: z.enum(ENTRY_STATUSES),
 });
 
-export const publishBodySchema = z.strictObject({ force: z.boolean().optional() });
+/** note: required (non-empty) when the roster still has HARD issues: "publish with known issues". */
+export const publishBodySchema = z.strictObject({ note: z.string().max(1000).nullish() });
 
 export const pruneDraftsBodySchema = z.strictObject({ ids: z.array(z.string().min(1).max(64)).min(1).max(500) });
 

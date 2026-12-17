@@ -24,7 +24,15 @@ async function loadRosterView(rosterId: string) {
   ]);
 
   return {
-    roster: { id: roster.id, month: roster.month, version: roster.version, status: roster.status },
+    roster: {
+      id: roster.id,
+      month: roster.month,
+      version: roster.version,
+      status: roster.status,
+      publishedAt: roster.publishedAt,
+      publishNote: roster.publishNote,
+      publishedHardIssues: roster.publishedHardIssues,
+    },
     entries,
     issues,
     counts: { hard: summary.issues.hard, soft: summary.issues.soft },

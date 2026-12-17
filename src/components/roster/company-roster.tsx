@@ -204,7 +204,7 @@ export function CompanyRoster({ rosterId, month, editable, grid, issues: panel, 
       <p className="text-xs text-muted-foreground" aria-live="polite">
         {editable
           ? `Click a cell to change it.${edits.manualCount > 0 ? ` ${edits.manualCount} cell(s) edited by hand.` : ""}${edits.busy ? " Saving and re-checking issues…" : ""}`
-          : "This roster is published, so its cells cannot be edited."}
+          : "This roster is published, so it is read-only. Use \"Reopen as draft\" above to change it."}
       </p>
 
       {leaveResult && (

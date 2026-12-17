@@ -156,15 +156,21 @@ model Leave {
 // ───────────── Rosters ─────────────
 
 model Roster {
-  id        String           @id @default(cuid())
+  id                  String           @id @default(cuid())
   /// Format YYYY-MM.
-  month     String
-  version   Int
-  status    RosterStatus     @default(DRAFT)
-  createdAt DateTime         @default(now())
-  entries   RosterEntry[]
-  edits     RosterEdit[]
-  covers    TemporaryCover[]
+  month               String
+  version             Int
+  status              RosterStatus     @default(DRAFT)
+  createdAt           DateTime         @default(now())
+  /// Set while PUBLISHED; cleared by "Reopen as draft".
+  publishedAt         DateTime?
+  /// Required when publishing with known HARD issues: why it is acceptable.
+  publishNote         String?
+  /// How many HARD issues existed at publish time.
+  publishedHardIssues Int?
+  entries             RosterEntry[]
+  edits               RosterEdit[]
+  covers              TemporaryCover[]
 
   @@unique([month, version])
 }

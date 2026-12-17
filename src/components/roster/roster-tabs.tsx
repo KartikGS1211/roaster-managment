@@ -10,6 +10,7 @@ const TABS = [
   { label: "Brand", path: "/brand" },
   { label: "Process", path: "/process" },
   { label: "Employee", path: "/employee" },
+  { label: "Versions", path: "/versions" },
 ];
 
 export function RosterTabs() {

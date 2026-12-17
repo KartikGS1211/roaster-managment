@@ -22,8 +22,12 @@ export async function listRosters(prisma: PrismaClient, month?: MonthString) {
  * The most recent rosters with fresh HARD/SOFT counts. Master data is loaded once per month and
  * each roster is re-validated, so counts reflect today's rules, not those at generation time.
  */
-export async function listRostersWithIssueCounts(prisma: PrismaClient, limit = 24) {
-  const rosters = await prisma.roster.findMany({ orderBy: [{ month: "desc" }, { version: "desc" }], take: limit });
+export async function listRostersWithIssueCounts(prisma: PrismaClient, { month, limit = 24 }: { month?: MonthString; limit?: number } = {}) {
+  const rosters = await prisma.roster.findMany({
+    where: month ? { month } : undefined,
+    orderBy: [{ month: "desc" }, { version: "desc" }],
+    take: limit,
+  });
   const inputs = new Map<MonthString, Promise<GenerateRosterInput>>();
   for (const r of rosters) if (!inputs.has(r.month)) inputs.set(r.month, loadRosterInput(prisma, r.month));
 
