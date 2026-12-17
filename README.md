@@ -1,6 +1,6 @@
 # Smart Roster Management System
 
-**Live demo:** _coming soon (Vercel URL to be added)_
+**Live demo:** https://smart-roaster-managment.vercel.app/
 
 A browser-based tool for an operations manager who plans **monthly rosters** for about 30 support and operations employees across many D2C brands. Each brand has processes (Customer Support, Abandoned Cart Conversions, Retention, Non-Delivery Reports) that must be covered on the days they operate. The app generates a roster that respects weekly offs, public holidays, leaves and comp-offs. It checks the roster against every rule and explains each gap in plain English, so a broken roster is never published silently.
 
