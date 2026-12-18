@@ -21,20 +21,25 @@ type Props = { rosterId: string; processes: BrandProcess[]; dates: GridDate[]; i
 
 export function BrandCoverage({ rosterId, processes, dates, initialDate }: Props) {
   const [selected, setSelected] = useState(initialDate);
+  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const day = dates.find((d) => d.date === selected) ?? null;
+  const selectDate = (date: string) => {
+    setSelected(date);
+    if (window.matchMedia("(max-width: 639px)").matches) setMobileDetailsOpen(true);
+  };
 
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)] sm:items-center">
         <span className="text-xs text-muted-foreground">Click a day to see who covers it.</span>
-        <DatePicker dates={dates} value={selected} onChange={setSelected} />
+        <DatePicker dates={dates} value={selected} onChange={selectDate} />
         {processes.map((p) => (
-          <ProcessRow key={p.id} rosterId={rosterId} process={p} selected={selected} onSelect={setSelected} />
+          <ProcessRow key={p.id} rosterId={rosterId} process={p} selected={selected} onSelect={selectDate} />
         ))}
       </div>
       <CoverageLegend />
       {day && <div className="hidden sm:block"><DayDetails rosterId={rosterId} date={day.date} holiday={day.holiday} rows={processes.map((p) => ({ label: p.name, day: p.coverage.find((c) => c.date === selected)! }))} /></div>}
-      <Sheet open={!!day} onOpenChange={(open) => !open && setSelected("")}>
+      <Sheet open={mobileDetailsOpen} onOpenChange={setMobileDetailsOpen}>
         <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto sm:hidden">
           <SheetHeader><SheetTitle>Coverage details</SheetTitle></SheetHeader>
           {day && <div className="px-4 pb-4"><DayDetails rosterId={rosterId} date={day.date} holiday={day.holiday} rows={processes.map((p) => ({ label: p.name, day: p.coverage.find((c) => c.date === selected)! }))} /></div>}
