@@ -8,7 +8,11 @@ I built this with help from an AI coding tool (Antigravity and claude code). I m
 
 ---
 
-## Features
+## Approach in brief
+
+I separated demand (each process's operating calendar and minimum staff) from supply (each employee's daily status). A deterministic generator places approved leaves first, then weekly offs where the brand can best spare the person, and one shared validator flags every remaining gap as a HARD or SOFT issue with ranked backup suggestions. Anything involving people or client relationships, such as choosing a backup or publishing with known issues, stays with the manager.
+
+## Features`
 
 **Master data (admin screens)**
 
@@ -106,6 +110,13 @@ npm test
 Other scripts: `npm run build`, `npm run lint`, `npm run try:generate` (prints a generated roster summary without saving it), `npm run try:api`.
 
 ---
+
+## Sample data
+
+- 32 employees in 4 pods (each with a lead), 20 brands
+- 16 brands (80%) have a single employee handling all processes; 4 brands have 2 to 3 employees
+- Includes a 365-day single-employee brand (Chai Tales), a brand with three employees on three processes (UrbanThread), a shared process needing 2 people on weekends (Glow Ritual), and employees assigned to more than one brand
+- Public holidays and approved leaves are placed in next month, so the demo works whenever you seed
 
 ## Folder structure and architecture
 
